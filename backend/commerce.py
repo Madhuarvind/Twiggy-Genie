@@ -638,3 +638,112 @@ def get_shield_status(db: Session, user: User) -> dict[str, Any]:
         "allergen_disclaimer": "Based on dataset declarations, not a medical guarantee against cross-contamination.",
         "checks": checks,
     }
+
+
+
+def recover_cart_alternatives(
+    db: Session,
+    user: User,
+    *,
+    blocked_dish_id: str,
+    limit: int = 4,
+) -> dict[str, Any]:
+    """Smart Cart Recovery: suggest safe, open-restaurant alternatives for a blocked dish."""
+    dish = db.query(Dish).filter(Dish.id == blocked_dish_id.strip()).first()
+    if not dish:
+        raise CommerceError(404, f"Dish '{blocked_dish_id}' not found.")
+
+    orig_rest = db.query(Restaurant).filter(Restaurant.id == dish.restaurant_id).first()
+    user_allergens = parse_allergens(user.allergens_json)
+    blocked_reasons: list[str] = []
+    if orig_rest and not orig_rest.is_open:
+        blocked_reasons.append(f"Restaurant '{orig_rest.name}' is closed")
+    if not is_dish_allowed_for_diet(dish.veg_type, dish.jain_friendly, user.diet):
+        blocked_reasons.append(f"Incompatible with {user.diet} diet ({dish.veg_type})")
+    conflicts = find_allergen_conflicts(parse_allergens(dish.allergens_json), user_allergens)
+    if conflicts:
+        blocked_reasons.append(f"Contains declared allergen(s): {', '.join(conflicts)}")
+
+    open_rests = (
+        db.query(Restaurant)
+        .filter(Restaurant.city.ilike(user.city), Restaurant.is_open.is_(True))
+        .all()
+    )
+    rest_map = {r.id: r for r in open_rests}
+    candidates = db.query(Dish).filter(Dish.restaurant_id.in_(list(rest_map.keys()))).all() if rest_map else []
+
+    alts: list[dict[str, Any]] = []
+    for c in candidates:
+        if c.id == dish.id:
+            continue
+        if not is_dish_allowed_for_diet(c.veg_type, c.jain_friendly, user.diet):
+            continue
+        if find_allergen_conflicts(parse_allergens(c.allergens_json), user_allergens):
+            continue
+        rest = rest_map[c.restaurant_id]
+        travel = compute_travel_minutes(user.lat, user.lng, rest.lat, rest.lng)
+        eta = c.prep_minutes + travel
+        price_diff = abs(c.price - dish.price)
+        spice_diff = abs(c.spice_level - dish.spice_level)
+        same_cuisine = orig_rest is not None and rest.cuisine.lower() == orig_rest.cuisine.lower()
+        similarity = (20 if same_cuisine else 0) + max(0, 30 - price_diff // 10) + max(0, 20 - spice_diff * 5) + round(c.rating * 6)
+        alts.append(
+            {
+                "dish_id": c.id,
+                "name": c.name,
+                "restaurant_id": rest.id,
+                "restaurant_name": rest.name,
+                "cuisine": rest.cuisine,
+                "veg_type": c.veg_type,
+                "price": c.price,
+                "spice_level": c.spice_level,
+                "eta_minutes": eta,
+                "rating": c.rating,
+                "match_score": similarity,
+                "why_safe": f"{user.diet}-safe, no declared {', '.join(user_allergens) if user_allergens else 'allergens'}, open restaurant ({eta}m ETA)",
+            }
+        )
+
+    alts.sort(key=lambda a: (-a["match_score"], a["price"]))
+    return {
+        "blocked_dish": {"id": dish.id, "name": dish.name, "price": dish.price, "veg_type": dish.veg_type},
+        "blocked_reasons": blocked_reasons or ["Manual alternative lookup requested"],
+        "alternatives": alts[:limit],
+    }
+
+
+def get_memory_profile(db: Session, user: User) -> dict[str, Any]:
+    """Genie Memory & Personalization derived from past non-cancelled orders."""
+    base = get_user_preferences(db, user)
+    past = (
+        db.query(Order)
+        .filter(Order.user_id == user.id, Order.status != "CANCELLED")
+        .order_by(Order.created_at.desc())
+        .limit(20)
+        .all()
+    )
+    avg_spend = round(sum(o.total_amount for o in past) / len(past)) if past else user.default_budget
+    spice_vals: list[int] = []
+    for o in past:
+        for item in json.loads(o.items_json):
+            if "spice_level" in item:
+                spice_vals.append(int(item["spice_level"]))
+    avg_spice = round(sum(spice_vals) / len(spice_vals), 1) if spice_vals else None
+
+    hour = datetime.now().hour
+    if 5 <= hour < 11:
+        context_tip = "Morning pick: light South Indian breakfast & quick ETA"
+    elif 11 <= hour < 16:
+        context_tip = "Lunch pick: balanced 2-dish meal combos within budget"
+    elif 16 <= hour < 19:
+        context_tip = "Evening pick: crispy snacks & street food favourites"
+    else:
+        context_tip = "Dinner pick: comforting curries & biryanis delivered hot"
+
+    return {
+        **base,
+        "order_count": len(past),
+        "average_order_value": avg_spend,
+        "preferred_spice_level": avg_spice,
+        "context_tip": context_tip,
+    }

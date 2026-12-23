@@ -426,6 +426,37 @@ def delete_group_order(
     return group_orders.close_group_session(db, user=user, code=code)
 
 
+@app.get("/api/meal-planner")
+def meal_planner(
+    budget: int | None = None,
+    max_eta: int = Query(default=45, ge=10, le=90),
+    cuisine: str | None = None,
+    limit: int = Query(default=6, ge=1, le=12),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return optimizer.plan_meal_combos(
+        db, user, budget=budget, max_eta=max_eta, cuisine=cuisine, limit=limit
+    )
+
+
+@app.get("/api/cart/recovery")
+def cart_recovery(
+    blocked_dish_id: str,
+    limit: int = Query(default=4, ge=1, le=10),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return commerce.recover_cart_alternatives(
+        db, user, blocked_dish_id=blocked_dish_id, limit=limit
+    )
+
+
+@app.get("/api/memory")
+def user_memory(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return commerce.get_memory_profile(db, user)
+
+
 @app.get("/api/insights")
 def insights_summary(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return observability.get_insights_summary(db, user)

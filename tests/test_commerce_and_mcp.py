@@ -309,3 +309,40 @@ def test_group_order_authorization(client: TestClient):
     # Host can delete the item and close the group order
     assert client.delete(f"/api/group-orders/{code}/items/{item_id}", headers=host_h).status_code == 200
     assert client.delete(f"/api/group-orders/{code}", headers=host_h).status_code == 200
+
+
+def test_meal_planner_recovery_and_memory(client: TestClient):
+    token = _get_eval_token(client, diet="veg", allergens=["peanut"], city="Bengaluru", budget=600)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # 1. Genie Meal Planner (2-dish combos within budget)
+    plan = client.get("/api/meal-planner?budget=600&max_eta=45", headers=headers)
+    assert plan.status_code == 200
+    pdata = plan.json()
+    assert pdata["restaurants_checked"] > 0
+    assert len(pdata["combos"]) > 0
+    for c in pdata["combos"]:
+        assert len(c["items"]) == 2
+        assert c["total_price"] <= 600
+        assert c["eta_minutes"] <= 45
+        assert "why_chosen" in c
+
+    # 2. Smart Cart Recovery for a blocked dish (nonveg or peanut dish)
+    db = SessionLocal()
+    blocked = db.query(Dish).filter(Dish.veg_type == "nonveg").first()
+    db.close()
+    assert blocked is not None
+    rec = client.get(f"/api/cart/recovery?blocked_dish_id={blocked.id}", headers=headers)
+    assert rec.status_code == 200
+    rdata = rec.json()
+    assert len(rdata["blocked_reasons"]) > 0
+    assert len(rdata["alternatives"]) > 0
+    for alt in rdata["alternatives"]:
+        assert alt["veg_type"] == "veg"
+
+    # 3. Genie Memory & Personalization
+    mem = client.get("/api/memory", headers=headers)
+    assert mem.status_code == 200
+    mdata = mem.json()
+    assert "context_tip" in mdata
+    assert "average_order_value" in mdata
