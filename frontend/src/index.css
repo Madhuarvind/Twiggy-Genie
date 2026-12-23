@@ -88,3 +88,27 @@ body{margin:0}button:focus-visible,input:focus-visible,select:focus-visible,a:fo
 .genie-add-button:disabled{opacity:.6;cursor:wait}
 .genie-hero-art a{position:relative}.genie-hero-art a:after{content:"Illustrative photo / credits";position:absolute;bottom:8px;right:8px;background:#26201cc4;color:#fff;padding:5px 8px;font-size:10px;border-radius:6px}
 @media(prefers-reduced-motion:reduce){.genie-skeleton>div,.genie-skeleton>span{animation:none}}
+
+/* Final shared storefront details */
+.genie-food-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.genie-food-card{padding:12px;gap:11px}
+.genie-food-art{aspect-ratio:4/3;background:#f4e7d9}
+.genie-food-art img{display:block;object-fit:cover;object-position:center;transition:transform .25s ease}
+.genie-food-card:hover .genie-food-art img{transform:scale(1.035)}
+.genie-image-note{font-size:11px;letter-spacing:.25px;color:#86583c;background:#f8efe4;padding:10px 12px;border-radius:8px}
+.genie-photo-footer{font-size:11px;color:#75675b;border-top:1px solid var(--line);padding-top:15px;line-height:1.6}
+.genie-photo-footer a{color:var(--orange);text-decoration:underline;text-underline-offset:3px}
+.genie-categories{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.genie-categories button{border:1px solid #e7d9cb;background:#fff;border-radius:999px;padding:8px 14px;font-size:12px;font-weight:650;color:#655246;cursor:pointer}
+.genie-categories button[aria-pressed=true]{background:#fbe7d4;color:#a63c10;border-color:#e9b994}
+.genie-hero-art a:after{content:none}
+.genie-hero-photo-missing{display:none!important}
+.genie-hero:has(.genie-hero-photo-missing){grid-template-columns:1fr}
+.genie-hero:has(.genie-hero-photo-missing) .genie-hero-art{display:none}
+.genie-main input:not([type=range]):not([type=checkbox]),.genie-main select,.genie-modal input:not([type=checkbox]),.genie-modal select,.genie-auth-form input:not([type=checkbox]),.genie-auth-form select{min-height:40px;border-color:#e5d9cc;border-radius:10px}
+.genie-tool-page button,.genie-modal button,.genie-auth-form button{transition:background .18s,color .18s}
+.genie-tool-page>div,.genie-modal form,.genie-auth-form form{min-width:0}
+@media(max-width:1350px){.genie-food-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.genie-food-grid{gap:10px}.genie-food-card{padding:9px}.genie-categories{gap:5px}.genie-categories button{padding:7px 10px}}
+@media(max-width:360px){.genie-food-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.genie-food-art img,.genie-tool-page button,.genie-modal button,.genie-auth-form button{transition:none}}
