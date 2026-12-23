@@ -123,3 +123,25 @@ body{margin:0}button:focus-visible,input:focus-visible,select:focus-visible,a:fo
 .genie-hero-circles .circle-bottom{position:absolute;bottom:0;left:6px;width:96px;height:96px;z-index:3}
 .genie-hero-circles img:hover{transform:scale(1.05)}
 @media(max-width:760px){.genie-hero-circles{width:210px;height:180px}.genie-hero-circles .circle-main{width:136px;height:136px}.genie-hero-circles .circle-top{width:82px;height:82px}.genie-hero-circles .circle-bottom{width:76px;height:76px}}
+
+
+/* Food Dash + Samosa Berlin inspired AI plate cards & luxury hero */
+.genie-plate-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.genie-plate-card{display:flex;flex-direction:column;gap:10px;padding:16px 14px 14px;background:linear-gradient(180deg,#fffaf5 0%,#ffffff 100%);border:1px solid #f0e2d3;border-radius:22px;box-shadow:0 6px 18px rgba(101,64,28,.06);transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+.genie-plate-card:hover{transform:translateY(-4px);box-shadow:0 16px 32px rgba(101,64,28,.12);border-color:#f4c49c}
+.genie-plate-wrap{position:relative;display:flex;justify-content:center;padding-top:4px}
+.genie-plate-ring{width:138px;height:138px;border-radius:9999px;padding:6px;border:2px dashed rgba(252,128,25,.55);background:#fff;box-shadow:0 10px 24px rgba(101,64,28,.12)}
+.genie-score-badge{position:absolute;top:0;right:2px;background:#111827;color:#fff;font-size:10px;font-weight:800;padding:4px 8px;border-radius:9999px;box-shadow:0 4px 10px rgba(17,24,39,.18)}
+.genie-hero-v2{display:grid;grid-template-columns:1.1fr .9fr;gap:24px;align-items:center;margin:22px 28px 0;padding:30px 32px;border-radius:26px;background:linear-gradient(135deg,#fff8f1 0%,#fde8d3 55%,#fbd7b8 100%);border:1px solid #f2d5b8;box-shadow:0 16px 40px rgba(197,77,23,.1);position:relative;overflow:hidden}
+.genie-hero-v2 h1{font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:clamp(30px,3.2vw,46px);line-height:1.06;letter-spacing:-1.4px;color:#111827;margin:10px 0}
+.genie-hero-v2 h1 em{color:#FC8019;font-style:italic}
+.genie-hero-trust{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.genie-hero-trust span{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.85);backdrop-filter:blur(6px);border:1px solid #f0dac4;border-radius:9999px;padding:6px 12px;font-size:11px;font-weight:700;color:#4a3728}
+.genie-hero-stage{position:relative;display:flex;justify-content:center;align-items:center;min-height:240px}
+.genie-hero-stage .plate-main{width:210px;height:210px;border-radius:9999px;padding:7px;border:2px dashed rgba(252,128,25,.65);background:#fff;box-shadow:0 20px 44px rgba(101,64,28,.2);z-index:2}
+.genie-hero-stage .plate-side-top{position:absolute;top:-4px;right:0;width:100px;height:100px;border-radius:9999px;padding:4px;background:#fff;box-shadow:0 12px 26px rgba(101,64,28,.18);z-index:3}
+.genie-hero-stage .plate-side-bot{position:absolute;bottom:-4px;left:4px;width:96px;height:96px;border-radius:9999px;padding:4px;background:#fff;box-shadow:0 12px 26px rgba(101,64,28,.18);z-index:3}
+.genie-hero-rating-card{position:absolute;bottom:8px;right:0;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);border:1px solid #f0e2d3;border-radius:14px;padding:8px 12px;box-shadow:0 10px 24px rgba(17,24,39,.12);z-index:4;font-size:11px}
+@media(max-width:1350px){.genie-plate-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){.genie-hero-v2{grid-template-columns:1fr;padding:22px}.genie-hero-stage{min-height:200px}}
+@media(max-width:520px){.genie-plate-grid{grid-template-columns:1fr}.genie-plate-ring{width:124px;height:124px}}
