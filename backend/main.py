@@ -58,9 +58,12 @@ async def lifespan(app: FastAPI):
     finally:
         db.close()
 
+    fresh_starlette_app, _ = create_mcp_asgi_app()
+    authenticated_mcp_app.inner_app = fresh_starlette_app
+
     stop_event = asyncio.Event()
     sim_task = asyncio.create_task(order_simulator_loop(stop_event))
-    async with mcp_starlette_app.router.lifespan_context(mcp_starlette_app):
+    async with fresh_starlette_app.router.lifespan_context(fresh_starlette_app):
         try:
             yield
         finally:
