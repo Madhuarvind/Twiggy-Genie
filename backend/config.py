@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     order_tick_seconds: int = 10
     confirmation_ttl_seconds: int = 300
     high_value_threshold: int = 2000
+    allowed_origins: str = "*"
+    enable_dns_rebinding_protection: bool = False
 
 
 @lru_cache

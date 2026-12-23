@@ -77,10 +77,14 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Twiggy Genie API", version="1.0.0", lifespan=lifespan)
 
+from backend.config import get_settings
+_origins_raw = get_settings().allowed_origins.strip()
+_allowed_origins = ["*"] if _origins_raw == "*" else [o.strip() for o in _origins_raw.split(",") if o.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=_allowed_origins,
+    allow_credentials=_allowed_origins != ["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
