@@ -232,3 +232,41 @@ def test_cross_city_cart_rejected(client: TestClient):
     response = client.post("/api/cart/items", headers={"Authorization": f"Bearer {token}"}, json={"dish_id": "D0027", "quantity": 1})
     assert response.status_code == 400
     assert "city" in response.json()["detail"].lower()
+
+
+def test_smart_match_shield_and_group_order(client: TestClient):
+    token = _get_eval_token(client, diet="veg", allergens=["peanut"], city="Bengaluru", budget=400)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # Genie Match (Smart Meal Optimizer)
+    rec = client.get("/api/recommendations?mode=balanced&budget=400", headers=headers)
+    assert rec.status_code == 200
+    data = rec.json()
+    assert data["evaluated_count"] > 0
+    assert len(data["recommendations"]) > 0
+    for item in data["recommendations"]:
+        assert item["veg_type"] == "veg"
+        assert item["price"] <= 400
+        assert 50 <= item["score_pct"] <= 99
+
+    # Genie Safety Shield
+    shield = client.get("/api/shield/status", headers=headers)
+    assert shield.status_code == 200
+    assert shield.json()["overall_status"] == "protected"
+    assert len(shield.json()["checks"]) == 6
+
+    # Collaborative Group Order
+    rest_id = data["recommendations"][0]["restaurant_id"]
+    dish_id = data["recommendations"][0]["dish_id"]
+    grp = client.post("/api/group-orders", headers=headers, json={"restaurant_id": rest_id})
+    assert grp.status_code == 200
+    code = grp.json()["code"]
+
+    added = client.post(
+        f"/api/group-orders/{code}/items",
+        headers=headers,
+        json={"member_name": "Riya", "member_diet": "veg", "member_allergens": ["peanut"], "dish_id": dish_id, "quantity": 2},
+    )
+    assert added.status_code == 200
+    assert len(added.json()["member_splits"]) == 1
+    assert added.json()["member_splits"][0]["member_name"] == "Riya"

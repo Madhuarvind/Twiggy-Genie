@@ -157,7 +157,7 @@ def _build_system_prompt(db: Session, user: User) -> str:
         f"Current time context: {_time_of_day_hint()}.{pref_line}\n\n"
         "STRICT RULES:\n"
         "1. Always use the provided MCP tools to search restaurants, inspect menus, manage the cart, preview, and place orders. Never invent dish IDs, prices, or order IDs.\n"
-        "2. Understand English and Hinglish naturally (reply in the user's language/style).\n"
+        "2. Understand English, Hindi, Hinglish, and Tamil naturally (reply in the user's language/style).\n"
         "3. AMBIGUITY: If the user's request is vague (e.g. 'order lunch', 'something good', 'kuch bhi mangwa do') without specifying cuisine, dish, spice, or budget, ask ONE short clarifying question instead of guessing and adding items.\n"
         "4. SAFETY & REFUSAL: Never recommend or add dishes that break the user's diet or contain their allergens. If they ask for a dish blocked by diet/allergens (check `blocked_matches`), politely refuse, explain why, and suggest safe alternatives.\n"
         "5. CONFIRMATION FLOW: Never call `place_order` without first calling `preview_order`, showing the full order summary (restaurant, items, total ₹, ETA, delivery address), and waiting for the user to explicitly confirm ('yes', 'confirm', 'kar do', etc.) in a subsequent message.\n"

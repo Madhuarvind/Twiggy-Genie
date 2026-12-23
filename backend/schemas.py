@@ -56,3 +56,15 @@ class ChatTurn(BaseModel):
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
     history: list[ChatTurn] = Field(default_factory=list)
+
+
+class CreateGroupOrderRequest(BaseModel):
+    restaurant_id: str
+
+
+class AddGroupItemRequest(BaseModel):
+    member_name: str = Field(min_length=1, max_length=80)
+    member_diet: str = "veg"
+    member_allergens: list[str] = Field(default_factory=list)
+    dish_id: str
+    quantity: int = Field(default=1, ge=1, le=20)

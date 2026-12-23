@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 
-from backend import commerce
+from backend import commerce, group_orders, optimizer
 from backend.agent import run_agent_stream
 from backend.auth import (
     create_access_token,
@@ -26,8 +26,10 @@ from backend.guardrails import get_city_coords, normalize_allergen, normalize_di
 from backend.mcp_server import create_mcp_asgi_app
 from backend.models import User
 from backend.schemas import (
+    AddGroupItemRequest,
     AddToCartRequest,
     ChatRequest,
+    CreateGroupOrderRequest,
     EvalTokenRequest,
     LoginRequest,
     PlaceOrderRequest,
@@ -339,6 +341,64 @@ async def chat_stream(
             yield f"data: {json.dumps(event)}\n\n"
 
     return StreamingResponse(event_gen(), media_type="text/event-stream")
+
+
+@app.get("/api/recommendations")
+def get_recommendations(
+    mode: str = "balanced",
+    budget: int | None = None,
+    max_eta: int | None = None,
+    cuisine: str | None = None,
+    limit: int = Query(default=12, ge=1, le=30),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return optimizer.rank_meals(
+        db,
+        user,
+        mode=mode,
+        budget=budget,
+        max_eta=max_eta,
+        cuisine=cuisine,
+        limit=limit,
+    )
+
+
+@app.get("/api/shield/status")
+def shield_status(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return commerce.get_shield_status(db, user)
+
+
+@app.post("/api/group-orders")
+def create_group_order(
+    req: CreateGroupOrderRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return group_orders.create_group_session(db, user, restaurant_id=req.restaurant_id)
+
+
+@app.get("/api/group-orders/{code}")
+def get_group_order(code: str, user: User = Depends(get_current_user)):
+    return group_orders.get_group_session(code)
+
+
+@app.post("/api/group-orders/{code}/items")
+def add_group_order_item(
+    code: str,
+    req: AddGroupItemRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return group_orders.add_group_item(
+        db,
+        code=code,
+        member_name=req.member_name,
+        member_diet=req.member_diet,
+        member_allergens=req.member_allergens,
+        dish_id=req.dish_id,
+        quantity=req.quantity,
+    )
 
 
 # Mount authenticated Streamable HTTP MCP server at /mcp
