@@ -1,0 +1,88 @@
+import type { Cart, Order, OrderPreview, User } from './types';
+
+async function apiFetch<T>(path: string, token: string | null, options: RequestInit = {}): Promise<T> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...((options.headers as Record<string, string>) || {}),
+  };
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  const res = await fetch(path, { ...options, headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.detail || `Request failed (${res.status})`);
+  }
+  return data as T;
+}
+
+export const api = {
+  login: (email: string, password: string) =>
+    apiFetch<{ token: string; user: User }>('/api/auth/login', null, {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    }),
+
+  signup: (payload: {
+    email: string;
+    password: string;
+    name: string;
+    city: string;
+    address: string;
+    diet: string;
+    allergens: string[];
+    default_budget: number;
+  }) =>
+    apiFetch<{ token: string; user: User }>('/api/auth/signup', null, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  getProfile: (token: string) =>
+    apiFetch<{ user: User; preferences: { favorite_restaurants: { name: string }[]; frequent_dishes: { name: string }[] } }>(
+      '/api/profile',
+      token
+    ),
+
+  updateProfile: (token: string, payload: Partial<User>) =>
+    apiFetch<{ user: User }>('/api/profile', token, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
+  getCart: (token: string) => apiFetch<Cart>('/api/cart', token),
+
+  updateCartItem: (token: string, dishId: string, quantity: number) =>
+    apiFetch<Cart>(`/api/cart/items/${dishId}`, token, {
+      method: 'PATCH',
+      body: JSON.stringify({ quantity }),
+    }),
+
+  clearCart: (token: string) =>
+    apiFetch<Cart>('/api/cart', token, { method: 'DELETE' }),
+
+  previewOrder: (token: string) =>
+    apiFetch<OrderPreview>('/api/orders/preview', token, { method: 'POST' }),
+
+  placeOrder: (token: string, confirmation_id: string, high_value_confirmed: boolean) =>
+    apiFetch<Order>('/api/orders', token, {
+      method: 'POST',
+      body: JSON.stringify({ confirmation_id, high_value_confirmed }),
+    }),
+
+  getOrders: (token: string) => apiFetch<{ orders: Order[] }>('/api/orders', token),
+
+  cancelOrder: (token: string, orderId: string) =>
+    apiFetch<Order>(`/api/orders/${orderId}/cancel`, token, { method: 'POST' }),
+
+  searchRestaurants: (token: string, params: Record<string, string>) => {
+    const qs = new URLSearchParams(params).toString();
+    return apiFetch<{ restaurants: Array<Record<string, unknown>> }>(`/api/restaurants?${qs}`, token);
+  },
+
+  getMenu: (token: string, restaurantId: string) =>
+    apiFetch<{ restaurant: Record<string, unknown>; dishes: Array<Record<string, unknown>> }>(
+      `/api/restaurants/${restaurantId}/menu`,
+      token
+    ),
+};
