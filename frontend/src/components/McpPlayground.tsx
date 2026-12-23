@@ -74,7 +74,7 @@ export const McpPlayground: React.FC<{ token: string }> = ({ token }) => {
   };
 
   return (
-    <div className="h-full overflow-y-auto p-5 space-y-4 bg-white">
+    <div className="genie-tool-page space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-lg font-extrabold text-[#111827] flex items-center gap-2" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
