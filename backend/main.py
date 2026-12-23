@@ -5,6 +5,7 @@ import uuid
 
 mimetypes.add_type("application/javascript", ".js")
 mimetypes.add_type("text/css", ".css")
+mimetypes.add_type("image/webp", ".webp")
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
