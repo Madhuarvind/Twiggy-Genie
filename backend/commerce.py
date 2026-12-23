@@ -12,7 +12,6 @@ from backend.guardrails import (
     find_allergen_conflicts,
     is_dish_allowed_for_diet,
     parse_allergens,
-    sanitize_description,
 )
 from backend.models import Cart, CartItem, Dish, Order, OrderConfirmation, Restaurant, User
 
@@ -61,7 +60,7 @@ def search_restaurants(
 ) -> dict[str, Any]:
     target_city = (city or user.city or "Bengaluru").strip()
     user_allergens = parse_allergens(user.allergens_json)
-    effective_diet = "veg" if veg_only and user.diet == "nonveg" else user.diet
+    effective_diet = "veg" if veg_only and user.diet in ("nonveg", "eggetarian") else user.diet
 
     q = db.query(Restaurant).filter(Restaurant.city.ilike(target_city))
     if open_only:
@@ -103,6 +102,8 @@ def search_restaurants(
             matching_dishes = [(d, eta) for d, eta in safe_dishes if query_lower in d.name.lower()]
             if not rest_match and not matching_dishes:
                 continue
+            if rest_match and not matching_dishes:
+                matching_dishes = safe_dishes
         else:
             matching_dishes = safe_dishes
 
@@ -114,7 +115,6 @@ def search_restaurants(
                 "name": rest.name,
                 "city": rest.city,
                 "cuisine": rest.cuisine,
-                "untrusted_description": sanitize_description(rest.description),
                 "rating": rest.rating,
                 "is_open": rest.is_open,
                 "open_hours": rest.open_hours,
@@ -158,7 +158,7 @@ def get_menu(
         raise CommerceError(404, f"Restaurant '{restaurant_id}' not found.")
 
     user_allergens = parse_allergens(user.allergens_json)
-    effective_diet = "veg" if veg_only and user.diet == "nonveg" else user.diet
+    effective_diet = "veg" if veg_only and user.diet in ("nonveg", "eggetarian") else user.diet
     travel_mins = compute_travel_minutes(user.lat, user.lng, rest.lat, rest.lng)
 
     dishes = db.query(Dish).filter(Dish.restaurant_id == rest.id).order_by(Dish.rating.desc()).all()
@@ -214,7 +214,6 @@ def get_menu(
             "name": rest.name,
             "city": rest.city,
             "cuisine": rest.cuisine,
-            "untrusted_description": sanitize_description(rest.description),
             "rating": rest.rating,
             "is_open": rest.is_open,
             "open_hours": rest.open_hours,
@@ -226,6 +225,8 @@ def get_menu(
 
 
 def _validate_dish_for_user(dish: Dish, rest: Restaurant, user: User) -> None:
+    if rest.city.casefold() != user.city.casefold():
+        raise CommerceError(400, "Restaurant is outside your delivery city.")
     if not rest.is_open:
         raise CommerceError(400, f"Restaurant '{rest.name}' ({rest.id}) is currently closed and cannot accept orders.")
 
@@ -476,7 +477,15 @@ def place_order(
         _validate_dish_for_user(ci.dish, rest, user)
 
     cart_view = view_cart(db, user)
+    if cart_view["total_amount"] != conf.total_amount or cart_view["items"] != json.loads(conf.items_snapshot_json):
+        raise CommerceError(400, "Order details changed. Preview the cart again.")
     now = datetime.now(timezone.utc)
+    claimed = db.query(OrderConfirmation).filter(
+        OrderConfirmation.id == conf.id, OrderConfirmation.used_at.is_(None)
+    ).update({OrderConfirmation.used_at: now}, synchronize_session=False)
+    if claimed != 1:
+        db.rollback()
+        raise CommerceError(400, "Confirmation id has already been used.")
     order = Order(
         id=f"ORD-{uuid.uuid4().hex[:8].upper()}",
         user_id=user.id,
