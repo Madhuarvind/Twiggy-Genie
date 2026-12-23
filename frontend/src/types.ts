@@ -75,3 +75,69 @@ export interface ChatMessage {
   toolTraces?: ToolTrace[];
   orderUpdate?: Order;
 }
+
+export interface SmartMatchItem {
+  dish_id: string;
+  name: string;
+  restaurant_id: string;
+  restaurant_name: string;
+  cuisine: string;
+  price: number;
+  eta_minutes: number;
+  rating: number;
+  restaurant_rating: number;
+  veg_type: string;
+  jain_friendly: boolean;
+  spice_level: number;
+  score_pct: number;
+  evidence: {
+    rating_factor: number;
+    speed_factor: number;
+    value_factor: number;
+    reason: string;
+  };
+}
+
+export interface SmartMatchResponse {
+  mode: string;
+  budget: number;
+  city: string;
+  evaluated_count: number;
+  filtered_unsafe_count: number;
+  filtered_budget_count: number;
+  recommendations: SmartMatchItem[];
+}
+
+export interface ShieldCheck {
+  key: string;
+  label: string;
+  status: 'verified' | 'warning' | 'blocked';
+  detail: string;
+}
+
+export interface ShieldStatus {
+  overall_status: string;
+  awaiting_confirmation: boolean;
+  allergen_disclaimer: string;
+  checks: ShieldCheck[];
+}
+
+export interface GroupOrderSession {
+  code: string;
+  host_name: string;
+  restaurant_id: string;
+  restaurant_name: string;
+  city: string;
+  total_amount: number;
+  items: Array<{
+    id: string;
+    member_name: string;
+    member_diet: string;
+    dish_id: string;
+    dish_name: string;
+    unit_price: number;
+    quantity: number;
+    line_total: number;
+  }>;
+  member_splits: Array<{ member_name: string; amount: number }>;
+}

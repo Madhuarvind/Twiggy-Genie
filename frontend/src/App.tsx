@@ -16,12 +16,21 @@ import {
   Wrench,
   ChevronDown,
   ChevronRight,
+  MessageSquare,
+  SlidersHorizontal,
+  Terminal,
+  Users,
+  Activity,
 } from 'lucide-react';
-import { api } from './api';
+import { api, intelligenceApi } from './api';
 import { AuthScreen } from './components/AuthScreen';
+import { GroupOrderPanel } from './components/GroupOrderPanel';
+import { McpPlayground } from './components/McpPlayground';
 import { OrderTracker } from './components/OrderTracker';
 import { ProfileModal } from './components/ProfileModal';
-import type { Cart, ChatMessage, Order, OrderPreview, ToolTrace, User } from './types';
+import { SafetyShield } from './components/SafetyShield';
+import { SmartMatchPanel } from './components/SmartMatchPanel';
+import type { Cart, ChatMessage, Order, OrderPreview, ShieldStatus, ToolTrace, User } from './types';
 
 const QUICK_PROMPTS = [
   'Order something spicy under ₹300 that arrives in 30 mins',
@@ -30,17 +39,21 @@ const QUICK_PROMPTS = [
   'Make it two and preview my order',
 ];
 
+type TabId = 'chat' | 'match' | 'group' | 'mcp';
+
 export default function App() {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('twiggy_token'));
   const [user, setUser] = useState<User | null>(null);
   const [cart, setCart] = useState<Cart | null>(null);
+  const [shield, setShield] = useState<ShieldStatus | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [activeTab, setActiveTab] = useState<TabId>('chat');
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'welcome',
       role: 'assistant',
       content:
-        "Hi! I'm **Genie**, your Twiggy AI food assistant. Tell me what you're craving (in English or Hinglish), and I'll find safe options matching your diet & allergen guardrails.",
+        "Hi! I'm **Genie**, your Twiggy AI food concierge. Tell me what you're craving in English, Hindi, Hinglish, or Tamil—I'll optimize for your budget, ETA, and safety guardrails.",
     },
   ]);
   const [input, setInput] = useState('');
@@ -52,12 +65,22 @@ export default function App() {
   const [expandedTools, setExpandedTools] = useState<Record<string, boolean>>({});
   const [listening, setListening] = useState(false);
   const [speakReplies, setSpeakReplies] = useState(false);
+  const [voiceLang, setVoiceLang] = useState<'en-IN' | 'hi-IN' | 'ta-IN'>('en-IN');
+  const [metrics, setMetrics] = useState({ toolCalls: 0, lastLatencyMs: 0, tokens: 0 });
   const chatEndRef = useRef<HTMLDivElement | null>(null);
   const activeStreamsRef = useRef<Record<string, EventSource>>({});
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+  const refreshShield = async (authToken: string) => {
+    try {
+      setShield(await intelligenceApi.getShieldStatus(authToken));
+    } catch {
+      // ignore
+    }
+  };
 
   const subscribeOrderStream = (orderId: string, authToken: string) => {
     if (activeStreamsRef.current[orderId]) return;
@@ -78,7 +101,7 @@ export default function App() {
           delete activeStreamsRef.current[orderId];
         }
       } catch {
-        // ignore parse errors
+        // ignore
       }
     };
     es.onerror = () => {
@@ -91,14 +114,16 @@ export default function App() {
     if (!token) return;
     (async () => {
       try {
-        const [prof, c, ord] = await Promise.all([
+        const [prof, c, ord, sh] = await Promise.all([
           api.getProfile(token),
           api.getCart(token),
           api.getOrders(token),
+          intelligenceApi.getShieldStatus(token),
         ]);
         setUser(prof.user);
         setCart(c);
         setOrders(ord.orders);
+        setShield(sh);
         ord.orders
           .filter((o) => !['DELIVERED', 'CANCELLED'].includes(o.status))
           .forEach((o) => subscribeOrderStream(o.order_id, token));
@@ -124,6 +149,7 @@ export default function App() {
     setToken(null);
     setUser(null);
     setCart(null);
+    setShield(null);
     setOrders([]);
   };
 
@@ -140,6 +166,7 @@ export default function App() {
     setMessages((prev) => [...prev, userMsg, { id: assistantId, role: 'assistant', content: '', toolTraces: [] }]);
     if (!textOverride) setInput('');
     setSending(true);
+    setActiveTab('chat');
 
     try {
       const resp = await fetch('/api/chat', {
@@ -187,6 +214,7 @@ export default function App() {
           } else if (ev.type === 'cart_updated') {
             setCart(ev.cart);
             setPreview(null);
+            refreshShield(token);
           } else if (ev.type === 'order_placed') {
             const placed: Order = ev.order;
             setOrders((prev) => [placed, ...prev]);
@@ -194,6 +222,7 @@ export default function App() {
             setMessages((prev) =>
               prev.map((m) => (m.id === assistantId ? { ...m, orderUpdate: placed } : m))
             );
+            refreshShield(token);
           } else if (ev.type === 'text') {
             fullReply += ev.delta;
             setMessages((prev) =>
@@ -201,12 +230,20 @@ export default function App() {
             );
           } else if (ev.type === 'done') {
             const finalContent = ev.reply || fullReply;
+            const totalTok = (ev.usage?.input_tokens || 0) + (ev.usage?.output_tokens || 0);
+            setMetrics((prev) => ({
+              toolCalls: prev.toolCalls + (ev.tool_calls?.length || 0),
+              lastLatencyMs: ev.latency_ms || 0,
+              tokens: prev.tokens + totalTok,
+            }));
             setMessages((prev) =>
               prev.map((m) => (m.id === assistantId ? { ...m, content: finalContent } : m))
             );
             if (speakReplies && 'speechSynthesis' in window && finalContent) {
               window.speechSynthesis.cancel();
-              window.speechSynthesis.speak(new SpeechSynthesisUtterance(finalContent));
+              const utt = new SpeechSynthesisUtterance(finalContent);
+              utt.lang = voiceLang;
+              window.speechSynthesis.speak(utt);
             }
           }
         }
@@ -231,7 +268,7 @@ export default function App() {
     }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const recognition = new (SR as any)();
-    recognition.lang = 'en-IN';
+    recognition.lang = voiceLang;
     recognition.interimResults = false;
     setListening(true);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -267,6 +304,7 @@ export default function App() {
       setPreview(null);
       setOrders((prev) => [placed, ...prev]);
       setCart(await api.getCart(token));
+      refreshShield(token);
       subscribeOrderStream(placed.order_id, token);
       setMessages((prev) => [
         ...prev,
@@ -287,36 +325,62 @@ export default function App() {
   }
 
   return (
-    <div className="h-screen flex flex-col bg-stone-50">
+    <div className="h-screen flex flex-col bg-[#FFF7ED]/30">
       {/* Top Navbar */}
-      <header className="h-14 bg-white border-b border-stone-200 px-4 flex items-center justify-between shrink-0">
+      <header className="h-14 bg-white border-b border-stone-200 px-4 flex items-center justify-between shrink-0 gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-orange-500 text-white flex items-center justify-center">
+          <div className="w-8 h-8 rounded-xl bg-[#FC8019] text-white flex items-center justify-center shadow-sm">
             <Sparkles className="w-4 h-4" />
           </div>
-          <span className="font-bold text-stone-900">Twiggy Genie</span>
-          <span className="hidden sm:inline-block text-xs px-2 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200 font-medium">
-            MCP-Powered
-          </span>
+          <div>
+            <span className="font-extrabold text-[#111827] tracking-tight" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+              twiggy<span className="text-[#FC8019]">genie</span>
+            </span>
+            <span className="hidden xl:inline-block ml-2 text-[11px] text-[#64748B]">
+              Cravings understood. Choices perfected.
+            </span>
+          </div>
         </div>
 
+        {/* Workspace Navigation Tabs */}
+        <nav className="flex items-center gap-1 bg-stone-100 p-1 rounded-xl text-xs font-semibold">
+          {[
+            { id: 'chat', label: 'Genie AI', icon: MessageSquare },
+            { id: 'match', label: 'Smart Match', icon: SlidersHorizontal },
+            { id: 'group', label: 'Group Order', icon: Users },
+            { id: 'mcp', label: 'MCP Playground', icon: Terminal },
+          ].map((t) => {
+            const Icon = t.icon;
+            const active = activeTab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setActiveTab(t.id as TabId)}
+                className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition cursor-pointer ${
+                  active ? 'bg-white text-[#111827] shadow-sm' : 'text-[#64748B] hover:text-[#111827]'
+                }`}
+              >
+                <Icon className={`w-3.5 h-3.5 ${active ? 'text-[#FC8019]' : ''}`} />
+                <span className="hidden sm:inline">{t.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
         <div className="flex items-center gap-2 text-xs">
-          <span className="hidden md:inline text-stone-600">
-            {user.city} · <strong className="uppercase">{user.diet}</strong>
-            {user.allergens.length > 0 && ` · No ${user.allergens.join(', ')}`} · ₹{user.default_budget}
-          </span>
           <button
             type="button"
             onClick={() => setShowProfile(true)}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-stone-200 hover:bg-stone-100 text-stone-700 font-medium cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-stone-200 hover:bg-stone-100 text-[#111827] font-semibold cursor-pointer"
           >
-            <Settings className="w-3.5 h-3.5" />
-            Profile / MCP
+            <Settings className="w-3.5 h-3.5 text-[#64748B]" />
+            <span className="hidden md:inline">{user.city} · {user.diet.toUpperCase()}</span>
           </button>
           <button
             type="button"
             onClick={handleLogout}
-            className="p-1.5 rounded-lg border border-stone-200 hover:bg-stone-100 text-stone-600 cursor-pointer"
+            className="p-1.5 rounded-xl border border-stone-200 hover:bg-stone-100 text-[#64748B] cursor-pointer"
             title="Log out"
           >
             <LogOut className="w-4 h-4" />
@@ -326,31 +390,38 @@ export default function App() {
 
       {/* Main 3-Column Workspace */}
       <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12">
-        {/* Left: Orders & Guardrails */}
+        {/* Left: Genie Insights & Order Companion */}
         <aside className="hidden lg:flex lg:col-span-3 flex-col border-r border-stone-200 bg-stone-50/70 p-3.5 gap-3 overflow-y-auto">
-          <div className="rounded-xl bg-white border border-stone-200 p-3 space-y-1.5">
-            <div className="text-xs font-semibold text-stone-700">Active Guardrails</div>
-            <div className="flex flex-wrap gap-1.5 text-[11px]">
-              <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                Diet: {user.diet}
+          <div className="rounded-2xl bg-white border border-stone-200 p-3.5 space-y-2 shadow-sm">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-[#111827] flex items-center gap-1.5">
+                <Activity className="w-3.5 h-3.5 text-[#FC8019]" />
+                Genie Insights
               </span>
-              <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
-                City: {user.city}
-              </span>
-              {user.allergens.map((a) => (
-                <span key={a} className="px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200">
-                  No {a}
-                </span>
-              ))}
+              <span className="text-[10px] font-mono text-[#64748B]">OBSERVABILITY</span>
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-xl bg-stone-50 p-2">
+                <div className="text-sm font-extrabold text-[#111827]">{metrics.toolCalls}</div>
+                <div className="text-[10px] text-[#64748B]">MCP Tools</div>
+              </div>
+              <div className="rounded-xl bg-stone-50 p-2">
+                <div className="text-sm font-extrabold text-[#111827]">{metrics.lastLatencyMs}ms</div>
+                <div className="text-[10px] text-[#64748B]">Last Turn</div>
+              </div>
+              <div className="rounded-xl bg-stone-50 p-2">
+                <div className="text-sm font-extrabold text-[#111827]">{metrics.tokens}</div>
+                <div className="text-[10px] text-[#64748B]">Tokens</div>
+              </div>
             </div>
           </div>
 
-          <div className="text-xs font-semibold text-stone-500 uppercase tracking-wider px-1">
-            Orders ({orders.length})
+          <div className="text-xs font-bold text-[#64748B] uppercase tracking-wider px-1">
+            Order Companion ({orders.length})
           </div>
           <div className="space-y-2.5">
             {orders.length === 0 ? (
-              <div className="text-xs text-stone-400 px-1">No orders yet. Ask Genie to order!</div>
+              <div className="text-xs text-[#64748B] px-1">No orders yet. Ask Genie or use Smart Match!</div>
             ) : (
               orders.map((o) => (
                 <OrderTracker
@@ -367,129 +438,160 @@ export default function App() {
           </div>
         </aside>
 
-        {/* Center: Genie Streaming Chat */}
+        {/* Center: Tabbed Workspace */}
         <main className="lg:col-span-6 flex flex-col min-h-0 bg-white">
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
-            {messages.map((m) => (
-              <div key={m.id} className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}>
-                <div
-                  className={`max-w-[88%] rounded-2xl px-4 py-2.5 text-sm whitespace-pre-wrap leading-relaxed ${
-                    m.role === 'user'
-                      ? 'bg-orange-500 text-white rounded-br-sm'
-                      : 'bg-stone-100 text-stone-900 rounded-bl-sm'
-                  }`}
-                >
-                  {m.content || (sending ? 'Thinking...' : '')}
-                </div>
-
-                {m.toolTraces && m.toolTraces.length > 0 && (
-                  <div className="mt-1.5 max-w-[88%] space-y-1">
-                    {m.toolTraces.map((t, i) => {
-                      const key = `${m.id}_${i}`;
-                      const open = !!expandedTools[key];
-                      return (
-                        <div key={key} className="rounded-lg border border-stone-200 bg-stone-50 text-xs">
-                          <button
-                            type="button"
-                            onClick={() => setExpandedTools((p) => ({ ...p, [key]: !open }))}
-                            className="w-full px-2.5 py-1 flex items-center gap-1.5 text-stone-600 hover:text-stone-900 cursor-pointer"
-                          >
-                            {open ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
-                            <Wrench className="w-3 h-3 text-orange-500" />
-                            <span className="font-mono font-medium">{t.name}</span>
-                            <span className="text-stone-400 truncate">({JSON.stringify(t.args)})</span>
-                          </button>
-                          {open && (
-                            <pre className="px-2.5 py-2 border-t border-stone-200 text-[11px] overflow-x-auto max-h-40 text-stone-700">
-                              {JSON.stringify(t.result ?? { status: 'running' }, null, 2)}
-                            </pre>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {m.orderUpdate && (
-                  <div className="mt-2 w-full max-w-sm">
-                    <OrderTracker order={m.orderUpdate} />
-                  </div>
-                )}
-              </div>
-            ))}
-            <div ref={chatEndRef} />
-          </div>
-
-          {/* Quick prompts + Chat Input */}
-          <div className="border-t border-stone-200 p-3 space-y-2 bg-stone-50/50">
-            <div className="flex gap-1.5 overflow-x-auto pb-1">
-              {QUICK_PROMPTS.map((q) => (
-                <button
-                  key={q}
-                  type="button"
-                  onClick={() => sendMessage(q)}
-                  disabled={sending}
-                  className="shrink-0 text-xs px-2.5 py-1 rounded-full bg-white border border-stone-200 hover:border-orange-300 hover:bg-orange-50 text-stone-700 transition cursor-pointer"
-                >
-                  {q}
-                </button>
-              ))}
-            </div>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                sendMessage();
+          {activeTab === 'match' && (
+            <SmartMatchPanel
+              token={token}
+              defaultBudget={user.default_budget}
+              onCartUpdated={(c) => {
+                setCart(c);
+                setPreview(null);
+                refreshShield(token);
               }}
-              className="flex items-center gap-2"
-            >
-              <button
-                type="button"
-                onClick={toggleVoiceInput}
-                className={`p-2.5 rounded-xl border transition cursor-pointer ${
-                  listening
-                    ? 'bg-red-500 text-white border-red-500'
-                    : 'bg-white border-stone-300 text-stone-600 hover:bg-stone-100'
-                }`}
-                title="Voice order (English / Hinglish)"
-              >
-                {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-              </button>
-              <button
-                type="button"
-                onClick={() => setSpeakReplies((s) => !s)}
-                className={`p-2.5 rounded-xl border transition cursor-pointer ${
-                  speakReplies
-                    ? 'bg-orange-100 text-orange-700 border-orange-300'
-                    : 'bg-white border-stone-300 text-stone-600 hover:bg-stone-100'
-                }`}
-                title="Toggle spoken replies"
-              >
-                {speakReplies ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-              </button>
-              <input
-                type="text"
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask Genie to order food, swap dishes, or track an order..."
-                className="flex-1 px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
-              />
-              <button
-                type="submit"
-                disabled={sending || !input.trim()}
-                className="px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-              >
-                <Send className="w-4 h-4" />
-                Send
-              </button>
-            </form>
-          </div>
+            />
+          )}
+
+          {activeTab === 'group' && <GroupOrderPanel token={token} city={user.city} />}
+
+          {activeTab === 'mcp' && <McpPlayground token={token} />}
+
+          {activeTab === 'chat' && (
+            <>
+              <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                {messages.map((m) => (
+                  <div key={m.id} className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}>
+                    <div
+                      className={`max-w-[88%] rounded-2xl px-4 py-2.5 text-sm whitespace-pre-wrap leading-relaxed ${
+                        m.role === 'user'
+                          ? 'bg-[#FC8019] text-white rounded-br-sm shadow-sm'
+                          : 'bg-stone-100 text-[#111827] rounded-bl-sm'
+                      }`}
+                    >
+                      {m.content || (sending ? 'Thinking...' : '')}
+                    </div>
+
+                    {m.toolTraces && m.toolTraces.length > 0 && (
+                      <div className="mt-1.5 max-w-[88%] space-y-1">
+                        {m.toolTraces.map((t, i) => {
+                          const key = `${m.id}_${i}`;
+                          const open = !!expandedTools[key];
+                          return (
+                            <div key={key} className="rounded-xl border border-stone-200 bg-stone-50 text-xs">
+                              <button
+                                type="button"
+                                onClick={() => setExpandedTools((p) => ({ ...p, [key]: !open }))}
+                                className="w-full px-2.5 py-1 flex items-center gap-1.5 text-[#64748B] hover:text-[#111827] cursor-pointer"
+                              >
+                                {open ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+                                <Wrench className="w-3 h-3 text-[#FC8019]" />
+                                <span className="font-mono font-semibold text-[#111827]">{t.name}</span>
+                                <span className="text-[#64748B] truncate">({JSON.stringify(t.args)})</span>
+                              </button>
+                              {open && (
+                                <pre className="px-2.5 py-2 border-t border-stone-200 text-[11px] overflow-x-auto max-h-40 text-stone-700">
+                                  {JSON.stringify(t.result ?? { status: 'running' }, null, 2)}
+                                </pre>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {m.orderUpdate && (
+                      <div className="mt-2 w-full max-w-sm">
+                        <OrderTracker order={m.orderUpdate} />
+                      </div>
+                    )}
+                  </div>
+                ))}
+                <div ref={chatEndRef} />
+              </div>
+
+              <div className="border-t border-stone-200 p-3 space-y-2 bg-stone-50/50">
+                <div className="flex gap-1.5 overflow-x-auto pb-1">
+                  {QUICK_PROMPTS.map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      onClick={() => sendMessage(q)}
+                      disabled={sending}
+                      className="shrink-0 text-xs px-2.5 py-1 rounded-full bg-white border border-stone-200 hover:border-[#FC8019] hover:bg-[#FFF7ED] text-[#111827] transition cursor-pointer"
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    sendMessage();
+                  }}
+                  className="flex items-center gap-1.5"
+                >
+                  <select
+                    value={voiceLang}
+                    onChange={(e) => setVoiceLang(e.target.value as typeof voiceLang)}
+                    className="px-2 py-2.5 rounded-xl border border-stone-300 bg-white text-xs font-medium text-[#111827]"
+                    title="Voice language"
+                  >
+                    <option value="en-IN">EN/Hinglish</option>
+                    <option value="hi-IN">हिन्दी</option>
+                    <option value="ta-IN">தமிழ்</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={toggleVoiceInput}
+                    className={`p-2.5 rounded-xl border transition cursor-pointer ${
+                      listening
+                        ? 'bg-red-500 text-white border-red-500'
+                        : 'bg-white border-stone-300 text-[#64748B] hover:bg-stone-100'
+                    }`}
+                    title="Genie Live Voice"
+                  >
+                    {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSpeakReplies((s) => !s)}
+                    className={`p-2.5 rounded-xl border transition cursor-pointer ${
+                      speakReplies
+                        ? 'bg-[#FFF7ED] text-[#FC8019] border-[#FC8019]'
+                        : 'bg-white border-stone-300 text-[#64748B] hover:bg-stone-100'
+                    }`}
+                    title="Toggle spoken replies"
+                  >
+                    {speakReplies ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+                  </button>
+                  <input
+                    type="text"
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    placeholder="Ask Genie in English, Hindi, Hinglish, or Tamil..."
+                    className="flex-1 px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#FC8019]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={sending || !input.trim()}
+                    className="px-4 py-2.5 rounded-xl bg-[#FC8019] hover:bg-[#e57010] text-white font-semibold text-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <Send className="w-4 h-4" />
+                    Send
+                  </button>
+                </form>
+              </div>
+            </>
+          )}
         </main>
 
-        {/* Right: Live Cart Panel */}
+        {/* Right: Genie Safety Shield + Live Cart */}
         <aside className="lg:col-span-3 border-l border-stone-200 bg-stone-50/70 p-3.5 flex flex-col gap-3 overflow-y-auto">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 font-bold text-stone-900">
-              <ShoppingBag className="w-4 h-4 text-orange-500" />
+          <SafetyShield shield={shield} />
+
+          <div className="flex items-center justify-between pt-1">
+            <div className="flex items-center gap-2 font-bold text-[#111827] text-sm">
+              <ShoppingBag className="w-4 h-4 text-[#FC8019]" />
               Live Cart
             </div>
             {cart && cart.items.length > 0 && (
@@ -499,6 +601,7 @@ export default function App() {
                   if (!token) return;
                   setCart(await api.clearCart(token));
                   setPreview(null);
+                  refreshShield(token);
                 }}
                 className="text-xs text-red-600 hover:underline flex items-center gap-1 cursor-pointer"
               >
@@ -509,19 +612,19 @@ export default function App() {
           </div>
 
           {cartError && (
-            <div className="text-xs bg-red-50 border border-red-200 text-red-700 rounded-lg p-2.5">{cartError}</div>
+            <div className="text-xs bg-red-50 border border-red-200 text-red-700 rounded-xl p-2.5">{cartError}</div>
           )}
 
           {!cart || cart.items.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-stone-300 bg-white p-6 text-center text-xs text-stone-400">
-              Your cart is empty. Chat with Genie to add dishes!
+            <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-5 text-center text-xs text-[#64748B]">
+              Your cart is empty. Chat with Genie or pick from Smart Match!
             </div>
           ) : (
-            <div className="bg-white rounded-xl border border-stone-200 p-3.5 space-y-3 shadow-sm">
+            <div className="bg-white rounded-2xl border border-stone-200 p-3.5 space-y-3 shadow-sm">
               {cart.restaurant && (
                 <div className="pb-2 border-b border-stone-100">
-                  <div className="text-sm font-semibold text-stone-900">{cart.restaurant.name}</div>
-                  <div className="text-xs text-stone-500">
+                  <div className="text-sm font-bold text-[#111827]">{cart.restaurant.name}</div>
+                  <div className="text-xs text-[#64748B]">
                     {cart.restaurant.city} · ETA ~{cart.estimated_eta_minutes} mins
                   </div>
                 </div>
@@ -531,8 +634,8 @@ export default function App() {
                 {cart.items.map((item) => (
                   <div key={item.dish_id} className="flex items-center justify-between gap-2 text-xs">
                     <div className="min-w-0">
-                      <div className="font-medium text-stone-900 truncate">{item.name}</div>
-                      <div className="text-stone-500">₹{item.unit_price} each</div>
+                      <div className="font-medium text-[#111827] truncate">{item.name}</div>
+                      <div className="text-[#64748B]">₹{item.unit_price} each</div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button
@@ -541,6 +644,7 @@ export default function App() {
                           if (!token) return;
                           setCart(await api.updateCartItem(token, item.dish_id, item.quantity - 1));
                           setPreview(null);
+                          refreshShield(token);
                         }}
                         className="w-6 h-6 rounded border border-stone-200 flex items-center justify-center hover:bg-stone-100 cursor-pointer"
                       >
@@ -553,6 +657,7 @@ export default function App() {
                           if (!token) return;
                           setCart(await api.updateCartItem(token, item.dish_id, item.quantity + 1));
                           setPreview(null);
+                          refreshShield(token);
                         }}
                         className="w-6 h-6 rounded border border-stone-200 flex items-center justify-center hover:bg-stone-100 cursor-pointer"
                       >
@@ -565,13 +670,13 @@ export default function App() {
               </div>
 
               {cart.requires_high_value_confirmation && (
-                <div className="rounded-lg bg-amber-50 border border-amber-200 p-2 text-xs text-amber-800 flex items-start gap-1.5">
+                <div className="rounded-xl bg-amber-50 border border-amber-200 p-2 text-xs text-amber-800 flex items-start gap-1.5">
                   <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>Total exceeds ₹2,000. Extra confirmation required before placing order.</span>
                 </div>
               )}
 
-              <div className="pt-2 border-t border-stone-100 flex items-center justify-between text-sm font-bold text-stone-900">
+              <div className="pt-2 border-t border-stone-100 flex items-center justify-between text-sm font-bold text-[#111827]">
                 <span>Total</span>
                 <span>₹{cart.total_amount}</span>
               </div>
@@ -580,16 +685,16 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handlePreviewCheckout}
-                  className="w-full py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm transition cursor-pointer"
+                  className="w-full py-2.5 rounded-xl bg-[#FC8019] hover:bg-[#e57010] text-white font-semibold text-sm transition cursor-pointer"
                 >
                   Preview Order
                 </button>
               ) : (
-                <div className="rounded-xl bg-orange-50 border border-orange-200 p-3 space-y-2 text-xs">
-                  <div className="font-semibold text-orange-900">
+                <div className="rounded-xl bg-[#FFF7ED] border border-[#FC8019]/40 p-3 space-y-2 text-xs">
+                  <div className="font-semibold text-[#111827]">
                     Confirm Order ({preview.confirmation_id})
                   </div>
-                  <div className="text-orange-800">Deliver to: {preview.delivery_address}</div>
+                  <div className="text-[#64748B]">Deliver to: {preview.delivery_address}</div>
                   {preview.requires_high_value_confirmation && (
                     <label className="flex items-center gap-2 text-amber-900 font-medium cursor-pointer">
                       <input
@@ -604,7 +709,7 @@ export default function App() {
                     type="button"
                     onClick={handleConfirmPlaceOrder}
                     disabled={preview.requires_high_value_confirmation && !highValueAck}
-                    className="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer disabled:opacity-50"
+                    className="w-full py-2 rounded-lg bg-[#16A34A] hover:bg-emerald-700 text-white font-semibold cursor-pointer disabled:opacity-50"
                   >
                     Yes, Place Order (₹{preview.total_amount})
                   </button>
@@ -620,7 +725,10 @@ export default function App() {
           user={user}
           token={token}
           onClose={() => setShowProfile(false)}
-          onUpdated={(u) => setUser(u)}
+          onUpdated={(u) => {
+            setUser(u);
+            refreshShield(token);
+          }}
         />
       )}
     </div>

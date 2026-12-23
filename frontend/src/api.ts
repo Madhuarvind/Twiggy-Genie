@@ -86,3 +86,46 @@ export const api = {
       token
     ),
 };
+
+
+export const intelligenceApi = {
+  getRecommendations: (token: string, mode: string, budget: number) =>
+    apiFetch<import('./types').SmartMatchResponse>(
+      `/api/recommendations?mode=${encodeURIComponent(mode)}&budget=${budget}&limit=12`,
+      token
+    ),
+
+  getShieldStatus: (token: string) =>
+    apiFetch<import('./types').ShieldStatus>('/api/shield/status', token),
+
+  addToCart: (token: string, dish_id: string, quantity = 1, replace_cart = false) =>
+    apiFetch<import('./types').Cart>('/api/cart/items', token, {
+      method: 'POST',
+      body: JSON.stringify({ dish_id, quantity, replace_cart }),
+    }),
+
+  createGroupOrder: (token: string, restaurant_id: string) =>
+    apiFetch<import('./types').GroupOrderSession>('/api/group-orders', token, {
+      method: 'POST',
+      body: JSON.stringify({ restaurant_id }),
+    }),
+
+  getGroupOrder: (token: string, code: string) =>
+    apiFetch<import('./types').GroupOrderSession>(`/api/group-orders/${encodeURIComponent(code)}`, token),
+
+  addGroupItem: (
+    token: string,
+    code: string,
+    payload: {
+      member_name: string;
+      member_diet: string;
+      member_allergens: string[];
+      dish_id: string;
+      quantity: number;
+    }
+  ) =>
+    apiFetch<import('./types').GroupOrderSession>(`/api/group-orders/${encodeURIComponent(code)}/items`, token, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+};
