@@ -143,6 +143,6 @@ export const intelligenceApi = {
         detail: string;
         created_at: string | null;
       }>;
-      eval_summary: Record<string, number> | null;
+      eval_summary: Record<string, unknown> | null;
     }>('/api/insights', token),
 };
