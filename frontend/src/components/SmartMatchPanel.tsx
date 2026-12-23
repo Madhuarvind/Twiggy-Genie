@@ -143,7 +143,7 @@ export const SmartMatchPanel: React.FC<{
               key={item.dish_id}
               className="genie-food-card"
             >
-              {(() => { const photo = cuisinePhoto(item.name); return photo && !failedPhotos[photo.id] ? <div className="genie-food-art"><img loading="lazy" src={photo.url} alt={`Illustrative ${item.name}`} onError={()=>setFailedPhotos(p=>({...p,[photo.id]:true}))}/></div> : <div className="genie-image-note">Menu item · {item.cuisine}</div>; })()}
+              {(() => { const photo = cuisinePhoto(item.name, item.cuisine); return photo && !failedPhotos[photo.id] ? <div className="genie-food-art"><img loading="lazy" src={photo.url} alt={`Illustrative ${item.name}`} onError={()=>setFailedPhotos(p=>({...p,[photo.id]:true}))}/></div> : <div className="genie-image-note">Menu item · {item.cuisine}</div>; })()}
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="text-[11px] font-semibold text-[#FC8019]">
