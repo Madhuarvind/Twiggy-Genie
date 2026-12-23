@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Terminal, Play, Copy, Check } from 'lucide-react';
+import { Terminal, Play, Copy, Check, PlugZap } from 'lucide-react';
 
 const TOOL_PRESETS: Record<string, string> = {
   search_restaurants: JSON.stringify({ cuisine: 'South Indian', max_price: 350, limit: 5 }, null, 2),
@@ -12,10 +12,25 @@ const TOOL_PRESETS: Record<string, string> = {
   cancel_order: JSON.stringify({ order_id: 'ORD-XXXX' }, null, 2),
 };
 
+function formatMcpBody(raw: string): string {
+  const dataLine = raw
+    .split('\n')
+    .map((l) => l.trim())
+    .find((l) => l.startsWith('data:'));
+  const jsonCandidate = dataLine ? dataLine.slice(5).trim() : raw.trim();
+  try {
+    return JSON.stringify(JSON.parse(jsonCandidate), null, 2);
+  } catch {
+    return raw;
+  }
+}
+
 export const McpPlayground: React.FC<{ token: string }> = ({ token }) => {
   const [tool, setTool] = useState('search_restaurants');
   const [argsText, setArgsText] = useState(TOOL_PRESETS.search_restaurants);
   const [responseText, setResponseText] = useState('');
+  const [httpStatus, setHttpStatus] = useState<number | null>(null);
+  const [initialized, setInitialized] = useState(false);
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
   const [running, setRunning] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -25,31 +40,68 @@ export const McpPlayground: React.FC<{ token: string }> = ({ token }) => {
     setArgsText(TOOL_PRESETS[name] || '{}');
   };
 
+  const postMcp = async (method: string, params: Record<string, unknown>) => {
+    const res = await fetch('/mcp/', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/json, text/event-stream',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ jsonrpc: '2.0', id: Date.now(), method, params }),
+    });
+    const raw = await res.text();
+    return { status: res.status, formatted: formatMcpBody(raw) };
+  };
+
+  const handleInitialize = async () => {
+    setRunning(true);
+    const t0 = performance.now();
+    try {
+      const out = await postMcp('initialize', {
+        protocolVersion: '2025-03-26',
+        capabilities: {},
+        clientInfo: { name: 'twiggy-playground', version: '1.0' },
+      });
+      setHttpStatus(out.status);
+      setLatencyMs(Math.round(performance.now() - t0));
+      setResponseText(out.formatted);
+      if (out.status === 200) setInitialized(true);
+    } catch (e) {
+      setResponseText(`Initialization error: ${(e as Error).message}`);
+    } finally {
+      setRunning(false);
+    }
+  };
+
   const executeTool = async () => {
     setRunning(true);
     setResponseText('');
+    let parsedArgs: Record<string, unknown>;
+    try {
+      parsedArgs = JSON.parse(argsText || '{}');
+    } catch (e) {
+      setResponseText(`Invalid JSON arguments: ${(e as Error).message}`);
+      setRunning(false);
+      return;
+    }
+
     const t0 = performance.now();
     try {
-      const parsedArgs = JSON.parse(argsText || '{}');
-      const res = await fetch('/mcp/', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: 'application/json, text/event-stream',
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          jsonrpc: '2.0',
-          id: Date.now(),
-          method: 'tools/call',
-          params: { name: tool, arguments: parsedArgs },
-        }),
-      });
-      const text = await res.text();
+      if (!initialized) {
+        const initOut = await postMcp('initialize', {
+          protocolVersion: '2025-03-26',
+          capabilities: {},
+          clientInfo: { name: 'twiggy-playground', version: '1.0' },
+        });
+        if (initOut.status === 200) setInitialized(true);
+      }
+      const out = await postMcp('tools/call', { name: tool, arguments: parsedArgs });
+      setHttpStatus(out.status);
       setLatencyMs(Math.round(performance.now() - t0));
-      setResponseText(text);
+      setResponseText(out.formatted);
     } catch (e) {
-      setResponseText(`Error: ${(e as Error).message}`);
+      setResponseText(`Network error: ${(e as Error).message}`);
     } finally {
       setRunning(false);
     }
@@ -74,7 +126,7 @@ export const McpPlayground: React.FC<{ token: string }> = ({ token }) => {
   };
 
   return (
-    <div className="genie-tool-page space-y-5">
+    <div className="h-full overflow-y-auto p-5 space-y-4 bg-white">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-lg font-extrabold text-[#111827] flex items-center gap-2" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
@@ -82,18 +134,33 @@ export const McpPlayground: React.FC<{ token: string }> = ({ token }) => {
             Genie Connect — MCP Developer Playground
           </h2>
           <p className="text-xs text-[#64748B]">
-            Execute live Streamable HTTP JSON-RPC <code className="bg-stone-100 px-1 rounded">tools/call</code> requests against <code className="bg-stone-100 px-1 rounded">/mcp</code>
+            Protocol handshake + live Streamable HTTP JSON-RPC <code className="bg-stone-100 px-1 rounded">tools/call</code> against <code className="bg-stone-100 px-1 rounded">/mcp</code>
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={copyConfig}
-          className="px-3 py-1.5 rounded-xl border border-stone-200 hover:bg-stone-50 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-        >
-          {copied ? <Check className="w-3.5 h-3.5 text-[#16A34A]" /> : <Copy className="w-3.5 h-3.5" />}
-          {copied ? 'Copied Claude/Cursor MCP Config' : 'Copy MCP Client Config'}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleInitialize}
+            disabled={running}
+            className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 cursor-pointer ${
+              initialized
+                ? 'border-[#16A34A]/40 bg-[#16A34A]/10 text-[#16A34A]'
+                : 'border-stone-200 hover:bg-stone-50 text-[#111827]'
+            }`}
+          >
+            <PlugZap className="w-3.5 h-3.5" />
+            {initialized ? 'MCP Initialized' : 'Initialize MCP'}
+          </button>
+          <button
+            type="button"
+            onClick={copyConfig}
+            className="px-3 py-1.5 rounded-xl border border-stone-200 hover:bg-stone-50 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+          >
+            {copied ? <Check className="w-3.5 h-3.5 text-[#16A34A]" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? 'Copied Config' : 'Copy Client Config'}
+          </button>
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-1.5">
@@ -135,11 +202,18 @@ export const McpPlayground: React.FC<{ token: string }> = ({ token }) => {
 
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs font-semibold text-[#64748B]">
-            <span>MCP Response</span>
-            {latencyMs !== null && <span className="text-[#16A34A]">{latencyMs} ms</span>}
+            <span>Formatted JSON-RPC Response</span>
+            <div className="flex items-center gap-2">
+              {httpStatus !== null && (
+                <span className={httpStatus < 400 ? 'text-[#16A34A]' : 'text-red-600'}>
+                  HTTP {httpStatus}
+                </span>
+              )}
+              {latencyMs !== null && <span className="text-[#16A34A]">{latencyMs} ms</span>}
+            </div>
           </div>
-          <pre className="h-56 overflow-auto font-mono text-[11px] p-3 rounded-xl border border-stone-200 bg-[#111827] text-emerald-300 whitespace-pre-wrap">
-            {responseText || '// Click Run to inspect live MCP Streamable HTTP response'}
+          <pre className="h-60 overflow-auto font-mono text-[11px] p-3 rounded-xl border border-stone-200 bg-[#111827] text-emerald-300 whitespace-pre-wrap">
+            {responseText || '// Click Initialize MCP or Run to inspect formatted JSON-RPC response'}
           </pre>
         </div>
       </div>

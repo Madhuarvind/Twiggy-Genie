@@ -26,6 +26,7 @@ import {
 import { api, intelligenceApi } from './api';
 import { AuthScreen } from './components/AuthScreen';
 import { GroupOrderPanel } from './components/GroupOrderPanel';
+import { InsightsPanel } from './components/InsightsPanel';
 import { McpPlayground } from './components/McpPlayground';
 import { OrderTracker } from './components/OrderTracker';
 import { ProfileModal } from './components/ProfileModal';
@@ -40,7 +41,7 @@ const QUICK_PROMPTS = [
   'Make it two and preview my order',
 ];
 
-type TabId = 'chat' | 'match' | 'group' | 'mcp';
+type TabId = 'chat' | 'match' | 'group' | 'mcp' | 'insights';
 
 export default function App() {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('twiggy_token'));
@@ -350,6 +351,7 @@ export default function App() {
             { id: 'match', label: 'Discover', icon: SlidersHorizontal },
             { id: 'group', label: 'Group Order', icon: Users },
             { id: 'mcp', label: 'MCP Playground', icon: Terminal },
+            { id: 'insights', label: 'Insights', icon: Activity },
           ].map((t) => {
             const Icon = t.icon;
             const active = activeTab === t.id;
@@ -460,6 +462,7 @@ export default function App() {
           {activeTab === 'group' && <GroupOrderPanel token={token} city={user.city} />}
 
           {activeTab === 'mcp' && <McpPlayground token={token} />}
+          {activeTab === 'insights' && <InsightsPanel token={token} />}
 
           {activeTab === 'chat' && (
             <>

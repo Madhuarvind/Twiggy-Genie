@@ -128,4 +128,21 @@ export const intelligenceApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+
+  getInsights: (token: string) =>
+    apiFetch<{
+      total_tool_executions: number;
+      total_guardrail_blocks: number;
+      avg_tool_latency_ms: number;
+      recent_events: Array<{
+        id: string;
+        event_type: string;
+        name: string;
+        status: string;
+        duration_ms: number;
+        detail: string;
+        created_at: string | null;
+      }>;
+      eval_summary: Record<string, number> | null;
+    }>('/api/insights', token),
 };

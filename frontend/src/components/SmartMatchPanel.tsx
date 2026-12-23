@@ -152,7 +152,7 @@ export const SmartMatchPanel: React.FC<{
                   <div className="text-sm font-bold text-[#111827]">{item.name}</div>
                 </div>
                 <span className="px-2 py-1 rounded-lg bg-[#FFF7ED] border border-[#FC8019]/30 text-[#FC8019] text-xs font-extrabold">
-                  #{idx + 1}
+                  #{idx + 1} · Score {item.score_pct}/100
                 </span>
               </div>
 
