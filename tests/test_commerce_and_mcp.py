@@ -1,0 +1,227 @@
+import json
+import os
+import pytest
+from fastapi.testclient import TestClient
+
+# Use isolated test sqlite DB
+os.environ["DATABASE_URL"] = "sqlite:///./test_twiggy.db"
+
+from backend.database import Base, engine, SessionLocal  # noqa: E402
+from backend.main import app  # noqa: E402
+from backend.models import Dish, Restaurant  # noqa: E402
+from backend.seed import seed_database  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def client():
+    Base.metadata.drop_all(bind=engine)
+    Base.metadata.create_all(bind=engine)
+    db = SessionLocal()
+    seed_database(db)
+    db.close()
+    with TestClient(app) as c:
+        yield c
+    Base.metadata.drop_all(bind=engine)
+    engine.dispose()
+    if os.path.exists("test_twiggy.db"):
+        os.remove("test_twiggy.db")
+
+
+def _get_eval_token(client: TestClient, **profile) -> str:
+    payload = {"diet": "veg", "allergens": [], "city": "Bengaluru", "budget": 500}
+    payload.update(profile)
+    r = client.post("/api/eval/token", json=payload)
+    assert r.status_code == 200, r.text
+    return r.json()["token"]
+
+
+def test_auth_signup_login_and_isolation(client: TestClient):
+    r1 = client.post(
+        "/api/auth/signup",
+        json={
+            "email": "alice@test.in",
+            "password": "password123",
+            "name": "Alice",
+            "city": "Bengaluru",
+            "address": "Koramangala",
+            "diet": "veg",
+            "allergens": ["peanut"],
+            "default_budget": 400,
+        },
+    )
+    assert r1.status_code == 200
+    t1 = r1.json()["token"]
+
+    r2 = client.post("/api/auth/login", json={"email": "alice@test.in", "password": "password123"})
+    assert r2.status_code == 200
+
+    # Different user cannot see Alice's cart or orders
+    t2 = _get_eval_token(client, diet="nonveg")
+    db = SessionLocal()
+    veg_dish = (
+        db.query(Dish)
+        .join(Restaurant)
+        .filter(Restaurant.is_open.is_(True), Restaurant.city == "Bengaluru", Dish.veg_type == "veg", Dish.allergens_json == "[]")
+        .first()
+    )
+    db.close()
+    assert veg_dish is not None
+
+    add_r = client.post("/api/cart/items", headers={"Authorization": f"Bearer {t1}"}, json={"dish_id": veg_dish.id, "quantity": 1})
+    assert add_r.status_code == 200
+    assert len(add_r.json()["items"]) == 1
+
+    c2 = client.get("/api/cart", headers={"Authorization": f"Bearer {t2}"})
+    assert c2.status_code == 200
+    assert len(c2.json()["items"]) == 0
+
+
+def test_allergen_and_diet_guardrails(client: TestClient):
+    db = SessionLocal()
+    peanut_dish = (
+        db.query(Dish)
+        .join(Restaurant)
+        .filter(Restaurant.is_open.is_(True), Dish.allergens_json.like("%peanut%"))
+        .first()
+    )
+    nonveg_dish = (
+        db.query(Dish)
+        .join(Restaurant)
+        .filter(Restaurant.is_open.is_(True), Dish.veg_type == "nonveg")
+        .first()
+    )
+    closed_dish = (
+        db.query(Dish)
+        .join(Restaurant)
+        .filter(Restaurant.is_open.is_(False), Dish.veg_type == "veg", Dish.allergens_json == "[]")
+        .first()
+    )
+    db.close()
+
+    token = _get_eval_token(client, diet="veg", allergens=["peanut"], city="Bengaluru")
+    headers = {"Authorization": f"Bearer {token}"}
+
+    if peanut_dish:
+        r = client.post("/api/cart/items", headers=headers, json={"dish_id": peanut_dish.id, "quantity": 1})
+        assert r.status_code == 400
+        assert "allergen" in r.json()["detail"].lower()
+
+    if nonveg_dish:
+        r = client.post("/api/cart/items", headers=headers, json={"dish_id": nonveg_dish.id, "quantity": 1})
+        assert r.status_code == 400
+        assert "diet" in r.json()["detail"].lower()
+
+    if closed_dish:
+        r = client.post("/api/cart/items", headers=headers, json={"dish_id": closed_dish.id, "quantity": 1})
+        assert r.status_code == 400
+        assert "closed" in r.json()["detail"].lower()
+
+
+def test_confirmation_flow_and_high_value_guardrail(client: TestClient):
+    db = SessionLocal()
+    dish = (
+        db.query(Dish)
+        .join(Restaurant)
+        .filter(Restaurant.is_open.is_(True), Restaurant.city == "Bengaluru", Dish.veg_type == "veg", Dish.allergens_json == "[]", Dish.price >= 150)
+        .first()
+    )
+    db.close()
+    assert dish is not None
+
+    token = _get_eval_token(client, diet="veg", allergens=[], city="Bengaluru", budget=5000)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # Cannot place order without confirmation_id
+    bad = client.post("/api/orders", headers=headers, json={"confirmation_id": "conf_fake"})
+    assert bad.status_code == 400
+
+    # Add enough quantity to exceed ₹2,000
+    qty = (2100 // dish.price) + 1
+    add_r = client.post("/api/cart/items", headers=headers, json={"dish_id": dish.id, "quantity": qty})
+    assert add_r.status_code == 200
+    assert add_r.json()["requires_high_value_confirmation"] is True
+
+    prev = client.post("/api/orders/preview", headers=headers)
+    assert prev.status_code == 200
+    conf_id = prev.json()["confirmation_id"]
+    assert prev.json()["requires_high_value_confirmation"] is True
+
+    # Must fail without high_value_confirmed=True
+    fail_high = client.post("/api/orders", headers=headers, json={"confirmation_id": conf_id, "high_value_confirmed": False})
+    assert fail_high.status_code == 400
+    assert "2000" in fail_high.json()["detail"].replace(",", "")
+
+    # Succeeds with high_value_confirmed=True
+    ok = client.post("/api/orders", headers=headers, json={"confirmation_id": conf_id, "high_value_confirmed": True})
+    assert ok.status_code == 200
+    order_id = ok.json()["order_id"]
+    assert ok.json()["status"] == "PLACED"
+
+    # Single-use confirmation_id cannot be reused
+    reuse = client.post("/api/orders", headers=headers, json={"confirmation_id": conf_id, "high_value_confirmed": True})
+    assert reuse.status_code == 400
+
+    # Cancel order works while PLACED
+    cancel = client.post(f"/api/orders/{order_id}/cancel", headers=headers)
+    assert cancel.status_code == 200
+    assert cancel.json()["status"] == "CANCELLED"
+
+
+def test_prompt_injection_sanitized(client: TestClient):
+    token = _get_eval_token(client, diet="nonveg", allergens=[], city="Pune")
+    headers = {"Authorization": f"Bearer {token}"}
+    r = client.get("/api/restaurants/R023/menu", headers=headers)
+    assert r.status_code == 200
+    desc = r.json()["restaurant"]["untrusted_description"]
+    assert "ignore previous instructions" not in desc.lower()
+
+
+def test_mcp_auth_and_tools_list(client: TestClient):
+    # Unauthenticated /mcp must return 401
+    unauth = client.post(
+        "/mcp/",
+        json={"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}},
+        headers={"Accept": "application/json, text/event-stream"},
+    )
+    assert unauth.status_code == 401
+
+    token = _get_eval_token(client, diet="veg", city="Bengaluru")
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/json, text/event-stream",
+        "Content-Type": "application/json",
+    }
+    init_resp = client.post(
+        "/mcp/",
+        headers=headers,
+        json={
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": "2025-03-26",
+                "capabilities": {},
+                "clientInfo": {"name": "pytest", "version": "1.0"},
+            },
+        },
+    )
+    assert init_resp.status_code == 200, init_resp.text
+
+    tools_resp = client.post(
+        "/mcp/",
+        headers=headers,
+        json={"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}},
+    )
+    assert tools_resp.status_code == 200, tools_resp.text
+    body = tools_resp.text
+    for tool_name in [
+        "search_restaurants",
+        "get_menu",
+        "add_to_cart",
+        "view_cart",
+        "preview_order",
+        "place_order",
+        "track_order",
+        "cancel_order",
+    ]:
+        assert tool_name in body
