@@ -26,6 +26,47 @@ jobs:
         run: pip install -r requirements.txt
       - name: Run pytest
         run: pytest -v tests
+      - name: Run remote MCP smoke test against live server
+        env:
+          DATABASE_URL: sqlite:///./ci_smoke.db
+        run: |
+          uvicorn backend.main:app --host 127.0.0.1 --port 8000 </dev/null >/tmp/uvicorn_ci.log 2>&1 &
+          UVICORN_PID=$!
+          echo "$UVICORN_PID" > /tmp/uvicorn_ci.pid
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/health >/dev/null; then
+              break
+            fi
+            if ! kill -0 "$UVICORN_PID" 2>/dev/null; then
+              echo "uvicorn exited prematurely:"
+              cat /tmp/uvicorn_ci.log
+              exit 1
+            fi
+            sleep 1
+          done
+          if ! curl -fsS http://127.0.0.1:8000/health >/dev/null; then
+            echo "Server failed to become healthy within 30s"
+            cat /tmp/uvicorn_ci.log
+            exit 1
+          fi
+          python tests/mcp_remote_smoke.py --base-url http://127.0.0.1:8000 --output /tmp/mcp_smoke_ci.json || {
+            echo "--- uvicorn log ---"
+            cat /tmp/uvicorn_ci.log
+            exit 1
+          }
+      - name: Stop uvicorn cleanup
+        if: always()
+        run: |
+          if [ -f /tmp/uvicorn_ci.pid ]; then
+            UVICORN_PID=$(cat /tmp/uvicorn_ci.pid)
+            if kill -0 "$UVICORN_PID" 2>/dev/null; then
+              kill "$UVICORN_PID" || true
+              sleep 1
+              kill -9 "$UVICORN_PID" 2>/dev/null || true
+            fi
+            rm -f /tmp/uvicorn_ci.pid
+          fi
+          rm -f ./ci_smoke.db
 
   frontend:
     name: Frontend Build & Assets
