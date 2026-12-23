@@ -28,6 +28,7 @@ import { AuthScreen } from './components/AuthScreen';
 import { GroupOrderPanel } from './components/GroupOrderPanel';
 import { InsightsPanel } from './components/InsightsPanel';
 import { McpPlayground } from './components/McpPlayground';
+import { MealPlannerPanel } from './components/MealPlannerPanel';
 import { OrderTracker } from './components/OrderTracker';
 import { ProfileModal } from './components/ProfileModal';
 import { SafetyShield } from './components/SafetyShield';
@@ -448,6 +449,18 @@ export default function App() {
           {activeTab === "match" && <section className="genie-hero-v2"><div><span className="genie-eyebrow">TWIGGY GENIE · AI FOOD CONCIERGE</span><h1>Cravings understood.<br /><em>Choices perfected.</em></h1><p className="text-sm text-[#6b5344] max-w-md leading-relaxed">Discover studio-curated Indian dishes matched to your taste, budget, delivery ETA, and verified safety guardrails.</p><div className="flex flex-wrap gap-2.5 mt-4"><button type="button" onClick={() => setActiveTab("chat")} className="inline-flex items-center gap-2 rounded-full bg-[#FC8019] hover:bg-[#e56d0f] text-white text-xs font-bold px-5 py-2.5 shadow-md shadow-[#FC8019]/25 cursor-pointer transition">Ask Genie <Sparkles size={14} /></button><button type="button" onClick={() => setActiveTab("insights")} className="inline-flex items-center gap-1.5 rounded-full bg-white/90 hover:bg-white border border-[#ead4bd] text-[#111827] text-xs font-bold px-4 py-2.5 cursor-pointer transition">View Insights</button></div><div className="genie-hero-trust"><span>⚡ Fast ETA</span><span>🛡️ Diet &amp; Allergen Shield</span><span>🔒 Confirm Lock</span></div></div><div className="genie-hero-stage"><div className="plate-main"><img src={foodPhotos.north.url} alt="Royal Indian Thali" className="w-full h-full object-cover rounded-full" /></div><div className="plate-side-top"><img src={foodPhotos.samosa.url} alt="Crispy Samosas" className="w-full h-full object-cover rounded-full" /></div><div className="plate-side-bot"><img src={foodPhotos.dosa.url} alt="Masala Dosa" className="w-full h-full object-cover rounded-full" /></div><div className="genie-hero-rating-card"><div className="font-extrabold text-[#111827]">★ 4.9 · 3,000+ dishes</div><div className="text-[10px] text-[#64748B]">120 restaurants · 6 cities</div></div></div></section>}
           {activeTab === 'match' && (
             <SmartMatchPanel
+              token={token}
+              defaultBudget={user.default_budget}
+              onCartUpdated={(c) => {
+                setCart(c);
+                setPreview(null);
+                refreshShield(token);
+              }}
+            />
+          )}
+
+          {activeTab === 'match' && (
+            <MealPlannerPanel
               token={token}
               defaultBudget={user.default_budget}
               onCartUpdated={(c) => {

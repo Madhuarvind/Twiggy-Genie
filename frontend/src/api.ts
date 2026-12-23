@@ -145,4 +145,37 @@ export const intelligenceApi = {
       }>;
       eval_summary: Record<string, unknown> | null;
     }>('/api/insights', token),
+
+  getMealPlans: (token: string, budget: number, maxEta = 45) =>
+    apiFetch<{
+      budget: number;
+      max_eta: number;
+      city: string;
+      diet: string;
+      excluded_allergens: string[];
+      restaurants_checked: number;
+      combos: Array<{
+        combo_id: string;
+        restaurant_id: string;
+        restaurant_name: string;
+        cuisine: string;
+        total_price: number;
+        budget_remaining: number;
+        eta_minutes: number;
+        avg_rating: number;
+        score_100: number;
+        items: Array<{ dish_id: string; name: string; price: number; veg_type: string; rating: number }>;
+        why_chosen: string;
+      }>;
+    }>(`/api/meal-planner?budget=${budget}&max_eta=${maxEta}&limit=6`, token),
+
+  getMemory: (token: string) =>
+    apiFetch<{
+      order_count: number;
+      average_order_value: number;
+      preferred_spice_level: number | null;
+      context_tip: string;
+      favorite_restaurants: Array<{ restaurant_id: string; name: string; count: number }>;
+      frequent_dishes: Array<{ dish_id: string; name: string; count: number }>;
+    }>('/api/memory', token),
 };
