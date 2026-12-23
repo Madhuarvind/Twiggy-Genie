@@ -1,0 +1,37 @@
+name: Frontend quality
+on:
+  push:
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/frontend-quality.yml'
+      - 'data/twiggy_genie_v1/dishes.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: node scripts/check-photo-coverage.mjs
+        working-directory: frontend
+      - run: npm run photos
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: food-photo-review
+          path: frontend/public/food/
+          if-no-files-found: warn
+      - run: node -e "const r=require('./public/food/report.json');if(r.imported!==r.mapped)process.exit(1)"
+        working-directory: frontend
