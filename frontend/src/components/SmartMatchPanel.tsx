@@ -3,6 +3,17 @@ import { Sparkles, Zap, BadgeIndianRupee, Star, Clock, Plus, ShieldCheck } from 
 import { intelligenceApi } from '../api';
 import type { Cart, SmartMatchResponse } from '../types';
 
+const dishIllustration = (name: string, cuisine: string) => {
+  const text = `${name} ${cuisine}`.toLowerCase();
+  if (/pizza/.test(text)) return "🍕";
+  if (/dessert|sweet|brownie|custard/.test(text)) return "🍮";
+  if (/noodle|chinese|manchurian/.test(text)) return "🍜";
+  if (/salad|healthy|sprout/.test(text)) return "🥗";
+  if (/biryani|rice|khichdi/.test(text)) return "🍚";
+  if (/chicken|mutton|seafood/.test(text)) return "🍲";
+  return "🍛";
+};
+
 export const SmartMatchPanel: React.FC<{
   token: string;
   defaultBudget: number;
@@ -40,7 +51,7 @@ export const SmartMatchPanel: React.FC<{
       onCartUpdated(updated);
     } catch (e) {
       const msg = (e as Error).message;
-      if (msg.includes('another restaurant')) {
+      if (msg.includes('another restaurant') && window.confirm('Replace your current basket with this restaurant?')) {
         const updated = await intelligenceApi.addToCart(token, dishId, 1, true);
         onCartUpdated(updated);
       } else {
@@ -50,14 +61,14 @@ export const SmartMatchPanel: React.FC<{
   };
 
   return (
-    <div className="h-full overflow-y-auto p-5 space-y-4 bg-white">
+    <div className="genie-discovery">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-extrabold text-[#111827]" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-            Genie Smart Match
+            Explore your cravings
           </h2>
           <p className="text-xs text-[#64748B]">
-            Deterministic multi-objective ranking over 3,000 dishes after hard safety filtering
+            Personalized picks from Genie Smart Match
           </p>
         </div>
 
@@ -124,12 +135,13 @@ export const SmartMatchPanel: React.FC<{
       {loading ? (
         <div className="text-xs text-[#64748B] py-8 text-center">Running deterministic meal optimizer...</div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="genie-food-grid">
           {data?.recommendations.map((item, idx) => (
             <div
               key={item.dish_id}
-              className="rounded-2xl border border-stone-200 p-3.5 hover:border-[#FC8019]/60 transition bg-white shadow-sm flex flex-col justify-between gap-2.5"
+              className="genie-food-card"
             >
+              <div className="genie-food-art" aria-hidden="true"><span>{dishIllustration(item.name, item.cuisine)}</span></div>
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="text-[11px] font-semibold text-[#FC8019]">
@@ -138,7 +150,7 @@ export const SmartMatchPanel: React.FC<{
                   <div className="text-sm font-bold text-[#111827]">{item.name}</div>
                 </div>
                 <span className="px-2 py-1 rounded-lg bg-[#FFF7ED] border border-[#FC8019]/30 text-[#FC8019] text-xs font-extrabold">
-                  {item.score_pct}%
+                  {item.score_pct}/100
                 </span>
               </div>
 
@@ -159,7 +171,7 @@ export const SmartMatchPanel: React.FC<{
               <button
                 type="button"
                 onClick={() => handleAdd(item.dish_id)}
-                className="w-full py-1.5 rounded-xl bg-[#111827] hover:bg-[#FC8019] text-white text-xs font-semibold flex items-center justify-center gap-1 transition cursor-pointer"
+                className="genie-add-button"
               >
                 <Plus className="w-3.5 h-3.5" /> Add to Cart
               </button>
