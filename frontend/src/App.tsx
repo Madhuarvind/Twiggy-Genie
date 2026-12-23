@@ -22,6 +22,7 @@ import {
   Terminal,
   Users,
   Activity,
+  Store,
 } from 'lucide-react';
 import { api, intelligenceApi } from './api';
 import { AuthScreen } from './components/AuthScreen';
@@ -29,7 +30,9 @@ import { GroupOrderPanel } from './components/GroupOrderPanel';
 import { InsightsPanel } from './components/InsightsPanel';
 import { McpPlayground } from './components/McpPlayground';
 import { MealPlannerPanel } from './components/MealPlannerPanel';
+import { LandingPage } from './components/LandingPage';
 import { OrderTracker } from './components/OrderTracker';
+import { RestaurantsPage } from './components/RestaurantsPage';
 import { ProfileModal } from './components/ProfileModal';
 import { SafetyShield } from './components/SafetyShield';
 import { SmartMatchPanel } from './components/SmartMatchPanel';
@@ -42,7 +45,7 @@ const QUICK_PROMPTS = [
   'Make it two and preview my order',
 ];
 
-type TabId = 'chat' | 'match' | 'group' | 'mcp' | 'insights';
+type TabId = 'chat' | 'match' | 'restaurants' | 'group' | 'mcp' | 'insights';
 
 export default function App() {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('twiggy_token'));
@@ -51,6 +54,8 @@ export default function App() {
   const [shield, setShield] = useState<ShieldStatus | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [activeTab, setActiveTab] = useState<TabId>('match');
+  const [showAuth, setShowAuth] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'welcome',
@@ -324,7 +329,7 @@ export default function App() {
   };
 
   if (!token || !user) {
-    return <AuthScreen onSuccess={handleAuthSuccess} />;
+    return showAuth ? <AuthScreen onSuccess={handleAuthSuccess} /> : <LandingPage demoLoading={demoLoading} onGetStarted={() => setShowAuth(true)} onDemoLogin={async () => { setDemoLoading(true); try { const res = await api.login('demo@twiggy.in', 'twiggy123'); handleAuthSuccess(res.token, res.user); } finally { setDemoLoading(false); } }} />;
   }
 
   return (
@@ -350,6 +355,7 @@ export default function App() {
           {[
             { id: 'chat', label: 'Genie AI', icon: MessageSquare },
             { id: 'match', label: 'Discover', icon: SlidersHorizontal },
+            { id: 'restaurants', label: 'Restaurants', icon: Store },
             { id: 'group', label: 'Group Order', icon: Users },
             { id: 'mcp', label: 'MCP Playground', icon: Terminal },
             { id: 'insights', label: 'Insights', icon: Activity },
@@ -476,6 +482,17 @@ export default function App() {
 
           {activeTab === 'mcp' && <McpPlayground token={token} />}
           {activeTab === 'insights' && <InsightsPanel token={token} />}
+          {activeTab === 'restaurants' && (
+            <RestaurantsPage
+              token={token}
+              city={user.city}
+              onCartUpdated={(c) => {
+                setCart(c);
+                setPreview(null);
+                refreshShield(token);
+              }}
+            />
+          )}
 
           {activeTab === 'chat' && (
             <>
