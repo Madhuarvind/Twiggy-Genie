@@ -1,4 +1,4 @@
-import { foodPhotos, photoCreditUrl } from './foodPhotography';
+import { foodPhotos, photoCreditsUrl } from './foodPhotography';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Sparkles,
@@ -357,6 +357,7 @@ export default function App() {
               <button
                 key={t.id}
                 type="button"
+                aria-current={active ? "page" : undefined}
                 onClick={() => setActiveTab(t.id as TabId)}
                 className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition cursor-pointer ${
                   active ? 'bg-white text-[#111827] shadow-sm' : 'text-[#64748B] hover:text-[#111827]'
@@ -442,7 +443,7 @@ export default function App() {
 
         {/* Center: Tabbed Workspace */}
         <main key={activeTab} className="genie-main">
-          {activeTab === "match" && <section className="genie-hero"><div className="genie-hero-copy"><span className="genie-eyebrow">YOUR AI FOOD CONCIERGE</span><h1>Find your next<br /><em>favorite meal.</em></h1><p>Discover delicious picks matched to your taste, budget and dietary needs.</p><button type="button" onClick={() => setActiveTab("chat")}>Ask Genie <Sparkles size={16} /></button></div><div className="genie-hero-art"><a href={photoCreditUrl(foodPhotos.north.file)} target="_blank" rel="noreferrer" title="Representative cuisine photograph"><img src={foodPhotos.north.url} onError={e=>{if(e.currentTarget.dataset.remote!=="1"){e.currentTarget.dataset.remote="1";e.currentTarget.src=foodPhotos.north.remote;}else{e.currentTarget.style.display="none";}}} alt="Indian meal served with sides" /></a></div></section>}
+          {activeTab === "match" && <section className="genie-hero"><div className="genie-hero-copy"><span className="genie-eyebrow">YOUR AI FOOD CONCIERGE</span><h1>Find your next<br /><em>favorite meal.</em></h1><p>Discover delicious picks matched to your taste, budget and dietary needs.</p><button type="button" onClick={() => setActiveTab("chat")}>Ask Genie <Sparkles size={16} /></button></div><div className="genie-hero-art"><a href={photoCreditsUrl} target="_blank" rel="noreferrer" title="Representative cuisine photograph"><img src={foodPhotos.north.url} onError={e=>{e.currentTarget.closest("a")?.classList.add("genie-hero-photo-missing");}} alt="Indian meal served with sides" /></a></div></section>}
           {activeTab === 'match' && (
             <SmartMatchPanel
               token={token}
