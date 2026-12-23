@@ -2,7 +2,7 @@ import asyncio
 import json
 import re
 import time
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Any, AsyncGenerator
 
 from google import genai
@@ -131,7 +131,7 @@ _TOOL_DECLARATIONS = [
 
 
 def _time_of_day_hint() -> str:
-    hour = datetime.now().hour
+    hour = datetime.now(timezone(timedelta(hours=5, minutes=30))).hour
     if 5 <= hour < 11:
         return "morning (breakfast / light South Indian / chai)"
     if 11 <= hour < 16:

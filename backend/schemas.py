@@ -68,3 +68,8 @@ class AddGroupItemRequest(BaseModel):
     member_allergens: list[str] = Field(default_factory=list)
     dish_id: str
     quantity: int = Field(default=1, ge=1, le=20)
+
+
+class AddComboRequest(BaseModel):
+    dish_ids: list[str] = Field(min_length=1, max_length=6)
+    replace_cart: bool = False

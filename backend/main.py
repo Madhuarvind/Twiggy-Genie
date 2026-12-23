@@ -31,6 +31,7 @@ from backend.guardrails import get_city_coords, normalize_allergen, normalize_di
 from backend.mcp_server import create_mcp_asgi_app
 from backend.models import User
 from backend.schemas import (
+    AddComboRequest,
     AddGroupItemRequest,
     AddToCartRequest,
     ChatRequest,
@@ -440,15 +441,27 @@ def meal_planner(
     )
 
 
+@app.post("/api/cart/combo")
+def add_combo_items(
+    req: AddComboRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return commerce.add_combo_to_cart(
+        db, user, dish_ids=req.dish_ids, replace_cart=req.replace_cart
+    )
+
+
 @app.get("/api/cart/recovery")
 def cart_recovery(
     blocked_dish_id: str,
+    max_budget: int | None = None,
     limit: int = Query(default=4, ge=1, le=10),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     return commerce.recover_cart_alternatives(
-        db, user, blocked_dish_id=blocked_dish_id, limit=limit
+        db, user, blocked_dish_id=blocked_dish_id, max_budget=max_budget, limit=limit
     )
 
 

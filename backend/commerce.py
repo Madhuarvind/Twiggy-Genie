@@ -580,7 +580,7 @@ def get_user_preferences(db: Session, user: User) -> dict[str, Any]:
 
 
 def get_shield_status(db: Session, user: User) -> dict[str, Any]:
-    """Return real-time Genie Safety Shield verification checks for the user's cart & profile."""
+    """Return real-time Genie Safety Shield verification checks validated against cart dishes."""
     cart = view_cart(db, user)
     user_allergens = parse_allergens(user.allergens_json)
     rest = cart.get("restaurant")
@@ -588,21 +588,44 @@ def get_shield_status(db: Session, user: User) -> dict[str, Any]:
     within_budget = cart["total_amount"] <= user.default_budget
     high_value = cart["requires_high_value_confirmation"]
 
+    diet_violations: list[str] = []
+    allergen_violations: list[str] = []
+    for item in cart["items"]:
+        dish = db.query(Dish).filter(Dish.id == item["dish_id"]).first()
+        if not dish:
+            continue
+        if not is_dish_allowed_for_diet(dish.veg_type, dish.jain_friendly, user.diet):
+            diet_violations.append(dish.name)
+        conflicts = find_allergen_conflicts(parse_allergens(dish.allergens_json), user_allergens)
+        if conflicts:
+            allergen_violations.append(f"{dish.name} ({', '.join(conflicts)})")
+
+    rest_open = True if not rest else bool(rest["is_open"])
+    overall = "blocked" if (diet_violations or allergen_violations or not rest_open) else "protected"
+
     checks = [
         {
             "key": "diet",
             "label": "Diet compatibility",
-            "status": "verified",
-            "detail": f"{user.diet.capitalize()} verified",
+            "status": "blocked" if diet_violations else "verified",
+            "detail": (
+                f"Blocked: {', '.join(diet_violations)}"
+                if diet_violations
+                else f"{user.diet.capitalize()} verified ({len(cart['items'])} items checked)"
+            ),
         },
         {
             "key": "allergens",
             "label": "Allergen screening",
-            "status": "verified",
+            "status": "blocked" if allergen_violations else "verified",
             "detail": (
-                f"No declared {', '.join(user_allergens)} ingredient"
-                if user_allergens
-                else "No allergens declared in profile"
+                f"Blocked: {', '.join(allergen_violations)}"
+                if allergen_violations
+                else (
+                    f"No declared {', '.join(user_allergens)} ingredient"
+                    if user_allergens
+                    else "No allergens declared in profile"
+                )
             ),
         },
         {
@@ -615,8 +638,8 @@ def get_shield_status(db: Session, user: User) -> dict[str, Any]:
         {
             "key": "availability",
             "label": "Restaurant availability",
-            "status": "verified" if (not rest or rest["is_open"]) else "blocked",
-            "detail": "Open" if (not rest or rest["is_open"]) else "Closed",
+            "status": "verified" if rest_open else "blocked",
+            "detail": "Open" if rest_open else "Closed",
         },
         {
             "key": "injection",
@@ -633,12 +656,11 @@ def get_shield_status(db: Session, user: User) -> dict[str, Any]:
     ]
 
     return {
-        "overall_status": "protected",
+        "overall_status": overall,
         "awaiting_confirmation": has_items,
         "allergen_disclaimer": "Based on dataset declarations, not a medical guarantee against cross-contamination.",
         "checks": checks,
     }
-
 
 
 def recover_cart_alternatives(
@@ -646,6 +668,7 @@ def recover_cart_alternatives(
     user: User,
     *,
     blocked_dish_id: str,
+    max_budget: int | None = None,
     limit: int = 4,
 ) -> dict[str, Any]:
     """Smart Cart Recovery: suggest safe, open-restaurant alternatives for a blocked dish."""
@@ -679,6 +702,8 @@ def recover_cart_alternatives(
         if not is_dish_allowed_for_diet(c.veg_type, c.jain_friendly, user.diet):
             continue
         if find_allergen_conflicts(parse_allergens(c.allergens_json), user_allergens):
+            continue
+        if max_budget is not None and c.price > max_budget:
             continue
         rest = rest_map[c.restaurant_id]
         travel = compute_travel_minutes(user.lat, user.lng, rest.lat, rest.lng)
@@ -730,7 +755,7 @@ def get_memory_profile(db: Session, user: User) -> dict[str, Any]:
                 spice_vals.append(int(item["spice_level"]))
     avg_spice = round(sum(spice_vals) / len(spice_vals), 1) if spice_vals else None
 
-    hour = datetime.now().hour
+    hour = datetime.now(timezone(timedelta(hours=5, minutes=30))).hour
     if 5 <= hour < 11:
         context_tip = "Morning pick: light South Indian breakfast & quick ETA"
     elif 11 <= hour < 16:
@@ -747,3 +772,61 @@ def get_memory_profile(db: Session, user: User) -> dict[str, Any]:
         "preferred_spice_level": avg_spice,
         "context_tip": context_tip,
     }
+
+
+def add_combo_to_cart(
+    db: Session,
+    user: User,
+    *,
+    dish_ids: list[str],
+    replace_cart: bool = False,
+) -> dict[str, Any]:
+    """Atomically validate and add all dishes of a meal combo in a single DB transaction."""
+    clean_ids = [d.strip() for d in dish_ids if d and d.strip()]
+    if not clean_ids:
+        raise CommerceError(400, "Combo must contain at least one dish.")
+
+    resolved: list[tuple[Dish, Restaurant]] = []
+    rest_ids: set[str] = set()
+    for did in clean_ids:
+        dish = db.query(Dish).filter(Dish.id == did).first()
+        if not dish:
+            raise CommerceError(404, f"Dish '{did}' not found. No items were added.")
+        rest = db.query(Restaurant).filter(Restaurant.id == dish.restaurant_id).first()
+        if not rest:
+            raise CommerceError(404, f"Restaurant '{dish.restaurant_id}' not found. No items were added.")
+        _validate_dish_for_user(dish, rest, user)
+        resolved.append((dish, rest))
+        rest_ids.add(rest.id)
+
+    if len(rest_ids) > 1:
+        raise CommerceError(400, "All combo dishes must belong to the same restaurant. No items were added.")
+
+    target_rest = resolved[0][1]
+    if target_rest.city.strip().lower() != (user.city or "").strip().lower():
+        raise CommerceError(400, f"Restaurant '{target_rest.name}' is outside your delivery city ({user.city}).")
+
+    cart = _get_or_create_cart(db, user)
+    existing_items = db.query(CartItem).filter(CartItem.cart_id == cart.id).all()
+    if existing_items and cart.restaurant_id and cart.restaurant_id != target_rest.id:
+        if not replace_cart:
+            raise CommerceError(
+                400,
+                f"Your cart currently has items from another restaurant ({cart.restaurant_id}). "
+                f"Clear the cart or pass replace_cart=true to add combo from {target_rest.name}.",
+            )
+        for item in existing_items:
+            db.delete(item)
+        db.flush()
+
+    cart.restaurant_id = target_rest.id
+    for dish, _ in resolved:
+        item = db.query(CartItem).filter(CartItem.cart_id == cart.id, CartItem.dish_id == dish.id).first()
+        if item:
+            item.quantity += 1
+        else:
+            db.add(CartItem(id=f"ci_{uuid.uuid4().hex[:16]}", cart_id=cart.id, dish_id=dish.id, quantity=1))
+
+    cart.version += 1
+    db.commit()
+    return view_cart(db, user)

@@ -346,3 +346,32 @@ def test_meal_planner_recovery_and_memory(client: TestClient):
     mdata = mem.json()
     assert "context_tip" in mdata
     assert "average_order_value" in mdata
+
+
+def test_atomic_combo_and_budget_recovery(client: TestClient):
+    token = _get_eval_token(client, diet="veg", allergens=["peanut"], city="Bengaluru", budget=500)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    db = SessionLocal()
+    safe_dish = (
+        db.query(Dish)
+        .join(Restaurant)
+        .filter(Restaurant.is_open.is_(True), Restaurant.city == "Bengaluru", Dish.veg_type == "veg", Dish.allergens_json == "[]")
+        .first()
+    )
+    bad_dish = db.query(Dish).filter(Dish.veg_type == "nonveg").first()
+    db.close()
+    assert safe_dish and bad_dish
+
+    # Atomic rollback: pairing a valid dish with a nonveg dish must fail AND leave cart empty
+    fail_resp = client.post("/api/cart/combo", headers=headers, json={"dish_ids": [safe_dish.id, bad_dish.id]})
+    assert fail_resp.status_code == 400
+    cart_after = client.get("/api/cart", headers=headers).json()
+    assert len(cart_after["items"]) == 0
+
+    # Budget-filtered recovery: every suggested alternative must satisfy veg diet & max_budget=300
+    rec = client.get(f"/api/cart/recovery?blocked_dish_id={bad_dish.id}&max_budget=300", headers=headers)
+    assert rec.status_code == 200
+    for alt in rec.json()["alternatives"]:
+        assert alt["veg_type"] == "veg"
+        assert alt["price"] <= 300
