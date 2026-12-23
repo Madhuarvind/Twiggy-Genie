@@ -1,5 +1,6 @@
 import asyncio
 import json
+import re
 import time
 from datetime import datetime
 from typing import Any, AsyncGenerator
@@ -221,6 +222,13 @@ async def run_agent_stream(
         temperature=0.2,
     )
 
+    # Only a separate, explicit user confirmation can enable checkout.
+    explicit_confirmation = bool(re.fullmatch(
+        r"(?:yes(?: please)?|confirm(?: order)?|place (?:the )?order|kar do|haan|ha)(?:[.!])?",
+        message.strip().lower(),
+    ))
+    previewed_this_turn = False
+    mutated_this_turn = False
     final_text = ""
     for _ in range(8):  # max 8 tool-calling rounds
         response = None
@@ -265,7 +273,16 @@ async def run_agent_stream(
             t_args = dict(fc.args or {})
             yield {"type": "tool_call", "name": t_name, "args": t_args}
 
-            result = _execute_mcp_tool(user.id, t_name, t_args)
+            if t_name == "place_order" and (
+                not explicit_confirmation or previewed_this_turn or mutated_this_turn
+            ):
+                result = {"error": "Show a fresh order preview and wait for explicit confirmation in a separate user message."}
+            else:
+                result = _execute_mcp_tool(user.id, t_name, t_args)
+            if t_name == "preview_order" and "confirmation_id" in result:
+                previewed_this_turn = True
+            if t_name == "add_to_cart" and "error" not in result:
+                mutated_this_turn = True
             tool_trace.append({"name": t_name, "args": t_args, "result": result})
             yield {"type": "tool_result", "name": t_name, "result": result}
 
@@ -285,7 +302,7 @@ async def run_agent_stream(
         contents.append(types.Content(role="user", parts=fn_response_parts))
 
     if not final_text:
-        final_text = "I've completed your request. Let me know what you'd like to do next!"
+        final_text = "I could not finish processing that request. Please check your cart before trying again."
         yield {"type": "text", "delta": final_text}
 
     yield {
