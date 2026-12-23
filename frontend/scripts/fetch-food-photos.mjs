@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile, rename } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, rename, unlink } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -49,15 +49,16 @@ const credits=[], failures=[];
 for(const item of catalog){
   const dest=resolve(output,item.id+'.jpg');
   try{
-    const cached=previous.find(x=>x.id===item.id&&x.file&&x.author&&x.license&&x.source);
+    const cached=previous.find(x=>x.id===item.id&&x.version===2&&x.file&&x.author&&x.license&&x.source);
     if(cached){try{const b=await readFile(dest);if(b.length>1024&&b[0]===255&&b[1]===216){credits.push(cached);console.log('Cached',item.name);continue;}}catch{}}
+    await unlink(dest).catch(()=>{});
     let file=await candidateFile(item), meta;
     try{meta=await metadata(file);}catch(e){if(!item.file)throw e;file=await candidateFile({...item,file:undefined});meta=await metadata(file);}
     const {info,license,author,licenseUrl}=meta;
     const bytes=Buffer.from(await (await request(info.thumburl||info.url)).arrayBuffer());
     if(bytes.length<1024||bytes.length>12000000||bytes[0]!==255||bytes[1]!==216)throw new Error('Invalid JPEG response');
     await writeFile(dest+'.tmp',bytes);await rename(dest+'.tmp',dest);
-    credits.push({id:item.id,name:item.name,file,author,license,licenseUrl,source:info.descriptionurl,review:'candidate; visually review before submission'});
+    credits.push({version:2,id:item.id,name:item.name,file,author,license,licenseUrl,source:info.descriptionurl,review:'candidate; visually review before submission'});
     console.log('Imported',item.name);
   }catch(e){failures.push({name:item.name,error:e.message});console.warn('Unavailable',item.name,e.message);}
   await delay(350);
