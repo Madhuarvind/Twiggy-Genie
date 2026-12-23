@@ -13,7 +13,7 @@ export const OrderTracker: React.FC<{
   const canCancel = ['PLACED', 'ACCEPTED', 'PREPARING'].includes(order.status);
 
   return (
-    <div className="rounded-xl border border-stone-200 bg-white p-3.5 shadow-sm space-y-2.5">
+    <div className="genie-tracker space-y-3">
       <div className="flex items-center justify-between gap-2">
         <div>
           <div className="text-xs font-mono text-stone-500">{order.order_id}</div>
@@ -33,13 +33,13 @@ export const OrderTracker: React.FC<{
       </div>
 
       {!isCancelled && (
-        <div className="grid grid-cols-5 gap-1 pt-1">
+        <div className="genie-timeline">
           {STAGES.map((s, idx) => {
             const done = idx <= currentIdx;
             return (
-              <div key={s} className="space-y-1">
-                <div className={`h-1.5 rounded-full transition-all ${done ? 'bg-orange-500' : 'bg-stone-200'}`} />
-                <div className={`text-[9px] truncate ${done ? 'text-stone-800 font-medium' : 'text-stone-400'}`}>
+              <div key={s} className="genie-timeline-step">
+                <div className={`genie-timeline-dot transition-all ${done ? 'bg-orange-500' : 'bg-stone-200'}`} />
+                <div className={`text-[10px] ${done ? 'text-stone-800 font-medium' : 'text-stone-400'}`}>
                   {s.replaceAll('_', ' ')}
                 </div>
               </div>
