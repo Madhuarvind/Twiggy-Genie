@@ -67,7 +67,7 @@ export const GroupOrderPanel: React.FC<{ token: string; city: string }> = ({ tok
   };
 
   return (
-    <div className="h-full overflow-y-auto p-5 space-y-4 bg-white">
+    <div className="genie-tool-page space-y-5">
       <div>
         <h2 className="text-lg font-extrabold text-[#111827] flex items-center gap-2" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
           <Users className="w-5 h-5 text-[#FC8019]" />
