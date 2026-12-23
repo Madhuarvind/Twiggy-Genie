@@ -69,8 +69,9 @@ export const AuthScreen: React.FC<Props> = ({ onSuccess }) => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-stone-50 to-amber-50 flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white rounded-2xl shadow-xl border border-stone-200 p-6 space-y-5">
+    <div className="genie-auth">
+      <section className="genie-auth-story"><span className="genie-eyebrow">TWIGGY GENIE</span><h1>Great food.<br/><em>Simply yours.</em></h1><p>Discover meals, talk to your AI concierge, and order with dietary preferences in mind.</p><div className="genie-auth-tags"><span>Personalized picks</span><span>Secure checkout</span><span>AI concierge</span></div></section>
+      <div className="genie-auth-form space-y-5">
         <div className="flex items-center gap-3">
           <div className="w-11 h-11 rounded-xl bg-orange-500 text-white flex items-center justify-center shadow-sm">
             <Sparkles className="w-6 h-6" />
