@@ -19,6 +19,7 @@ export const ProfileModal: React.FC<{
   const [allergens, setAllergens] = useState<string[]>(user.allergens);
   const [budget, setBudget] = useState(user.default_budget);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
 
   const toggleAllergen = (a: string) => {
@@ -28,6 +29,7 @@ export const ProfileModal: React.FC<{
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
+    setError("");
     try {
       const res = await api.updateProfile(token, {
         name,
@@ -39,7 +41,7 @@ export const ProfileModal: React.FC<{
       });
       onUpdated(res.user);
       onClose();
-    } finally {
+    } catch(e) { setError((e as Error).message); } finally {
       setSaving(false);
     }
   };
@@ -53,15 +55,16 @@ export const ProfileModal: React.FC<{
   };
 
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+    <div className="genie-modal-backdrop">
+      <div role="dialog" aria-modal="true" aria-labelledby="profile-title" className="genie-modal space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="font-bold text-lg text-stone-900">Profile & MCP Guardrails</h2>
+          <h2 id="profile-title">Your preferences</h2>
           <button type="button" onClick={onClose} className="p-1 rounded-lg hover:bg-stone-100 cursor-pointer">
             <X className="w-5 h-5" />
           </button>
         </div>
 
+        {error && <p role="alert" className="text-red-700 text-sm">{error}</p>}
         <form onSubmit={handleSave} className="space-y-3 text-sm">
           <div>
             <label className="block text-xs font-medium text-stone-600 mb-1">Name</label>
