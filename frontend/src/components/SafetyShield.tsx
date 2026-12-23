@@ -6,7 +6,7 @@ export const SafetyShield: React.FC<{ shield: ShieldStatus | null }> = ({ shield
   if (!shield) return null;
 
   return (
-    <div className="rounded-2xl border border-[#16A34A]/25 bg-white p-3.5 shadow-sm space-y-2.5">
+    <div className="genie-shield space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5 font-bold text-xs text-[#111827]">
           <ShieldCheck className="w-4 h-4 text-[#16A34A]" />
@@ -20,7 +20,7 @@ export const SafetyShield: React.FC<{ shield: ShieldStatus | null }> = ({ shield
       <div className="space-y-1.5">
         {shield.checks.map((c) => (
           <div key={c.key} className="flex items-start justify-between gap-2 text-[11px]">
-            <span className="text-[#64748B] shrink-0">{c.label}</span>
+            <span className="text-[#64748B] min-w-0">{c.label}</span>
             <span
               className={`font-medium text-right ${
                 c.status === 'verified'
