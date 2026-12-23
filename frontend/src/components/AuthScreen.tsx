@@ -70,7 +70,31 @@ export const AuthScreen: React.FC<Props> = ({ onSuccess }) => {
 
   return (
     <div className="genie-auth">
-      <section className="genie-auth-story"><span className="genie-eyebrow">TWIGGY GENIE</span><h1>Great food.<br/><em>Simply yours.</em></h1><p>Discover meals, talk to your AI concierge, and order with dietary preferences in mind.</p><div className="genie-auth-tags"><span>Personalized picks</span><span>Secure checkout</span><span>AI concierge</span></div></section>
+      <section className="genie-auth-story">
+        <span className="genie-eyebrow">TWIGGY GENIE · AI FOOD CONCIERGE</span>
+        <h1 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+          Cravings understood.<br />
+          <em>Choices perfected.</em>
+        </h1>
+        <p>Discover studio-curated Indian dishes, order by chat or voice in 4 languages, and stay protected with deterministic diet &amp; allergen guardrails over MCP.</p>
+        <div className="genie-auth-tags">
+          <span>Smart Match Optimizer</span>
+          <span>Safety Shield</span>
+          <span>Authenticated MCP</span>
+        </div>
+        <div className="mt-8 relative inline-flex items-center">
+          <div className="w-56 h-56 sm:w-64 sm:h-64 rounded-full p-2 border-2 border-dashed border-[#FC8019]/50 bg-white shadow-xl">
+            <img src="/food/ai/hero-thali.jpg" alt="Royal Indian Thali" className="w-full h-full object-cover rounded-full" />
+          </div>
+          <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full p-1.5 border-2 border-white bg-white shadow-lg -ml-14 mt-28">
+            <img src="/food/ai/samosa-chaat.jpg" alt="Crispy Samosas" className="w-full h-full object-cover rounded-full" />
+          </div>
+          <div className="absolute -top-2 right-0 bg-white/95 backdrop-blur rounded-2xl px-3 py-2 shadow-lg border border-stone-100 text-xs">
+            <div className="font-extrabold text-[#111827]">★ 4.9 · 3,000+ Dishes</div>
+            <div className="text-[10px] text-[#64748B]">120 restaurants · 6 cities</div>
+          </div>
+        </div>
+      </section>
       <div className="genie-auth-form space-y-5">
         <div className="flex items-center gap-3">
           <div className="w-11 h-11 rounded-xl bg-orange-500 text-white flex items-center justify-center shadow-sm">
