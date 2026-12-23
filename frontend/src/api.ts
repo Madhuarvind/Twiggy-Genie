@@ -169,6 +169,33 @@ export const intelligenceApi = {
       }>;
     }>(`/api/meal-planner?budget=${budget}&max_eta=${maxEta}&limit=6`, token),
 
+  addComboToCart: (token: string, dish_ids: string[], replace_cart = false) =>
+    apiFetch<import('./types').Cart>('/api/cart/combo', token, {
+      method: 'POST',
+      body: JSON.stringify({ dish_ids, replace_cart }),
+    }),
+
+  getCartRecovery: (token: string, blocked_dish_id: string, max_budget?: number) => {
+    const qs = new URLSearchParams({ blocked_dish_id });
+    if (max_budget) qs.set('max_budget', String(max_budget));
+    return apiFetch<{
+      blocked_dish: { id: string; name: string; price: number; veg_type: string };
+      blocked_reasons: string[];
+      alternatives: Array<{
+        dish_id: string;
+        name: string;
+        restaurant_id: string;
+        restaurant_name: string;
+        cuisine: string;
+        veg_type: string;
+        price: number;
+        eta_minutes: number;
+        rating: number;
+        why_safe: string;
+      }>;
+    }>(`/api/cart/recovery?${qs.toString()}`, token);
+  },
+
   getMemory: (token: string) =>
     apiFetch<{
       order_count: number;

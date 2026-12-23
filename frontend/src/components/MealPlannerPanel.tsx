@@ -44,19 +44,22 @@ export const MealPlannerPanel: React.FC<{
     if (addingId) return;
     setAddingId(comboId);
     setError('');
+    const dishIds = items.map((i) => i.dish_id);
     try {
-      let updated = await intelligenceApi.addToCart(token, items[0].dish_id, 1, false).catch(async (e) => {
-        if (String(e.message).includes('another restaurant') && window.confirm('Replace your current basket with this combo restaurant?')) {
-          return intelligenceApi.addToCart(token, items[0].dish_id, 1, true);
-        }
-        throw e;
-      });
-      for (let i = 1; i < items.length; i++) {
-        updated = await intelligenceApi.addToCart(token, items[i].dish_id, 1, false);
-      }
+      const updated = await intelligenceApi.addComboToCart(token, dishIds, false);
       onCartUpdated(updated);
     } catch (e) {
-      setError((e as Error).message);
+      const msg = (e as Error).message;
+      if (msg.includes('another restaurant') && window.confirm('Replace your current basket with this combo restaurant?')) {
+        try {
+          const updated = await intelligenceApi.addComboToCart(token, dishIds, true);
+          onCartUpdated(updated);
+        } catch (retryErr) {
+          setError((retryErr as Error).message);
+        }
+      } else {
+        setError(msg);
+      }
     } finally {
       setAddingId(null);
     }
