@@ -72,8 +72,8 @@ export default function App() {
   const activeStreamsRef = useRef<Record<string, EventSource>>({});
 
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+    if (activeTab === "chat") chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [messages, activeTab]);
 
   const refreshShield = async (authToken: string) => {
     try {
@@ -326,7 +326,7 @@ export default function App() {
   }
 
   return (
-    <div className="genie-shell">
+    <div className={`genie-shell page-${activeTab}`}>
       {/* Top Navbar */}
       <header className="genie-header">
         <div className="flex items-center gap-2.5">
@@ -393,6 +393,7 @@ export default function App() {
       <div className="genie-workspace">
         {/* Left: Genie Insights & Order Companion */}
         <aside className="genie-sidebar">
+          <div className="genie-side-menu"><span className="genie-eyebrow">EXPLORE</span>{[{id:"match",label:"Discover meals",icon:ShoppingBag},{id:"chat",label:"Ask Genie",icon:MessageSquare},{id:"group",label:"Group orders",icon:Users},{id:"mcp",label:"Developer tools",icon:Terminal}].map(({id,label,icon:Icon}) => <button key={id} type="button" aria-current={activeTab===id?"page":undefined} onClick={()=>setActiveTab(id as TabId)}><Icon size={18}/>{label}</button>)}</div>
           <div className="rounded-2xl bg-white border border-stone-200 p-3.5 space-y-2 shadow-sm">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-[#111827] flex items-center gap-1.5">
@@ -440,8 +441,8 @@ export default function App() {
         </aside>
 
         {/* Center: Tabbed Workspace */}
-        <main className="genie-main">
-          {activeTab === "match" && <section className="genie-hero"><div className="genie-hero-copy"><span className="genie-eyebrow">YOUR AI FOOD CONCIERGE</span><h1>Good food.<br />Better moods.</h1><p>Discover delicious picks matched to your taste, budget and dietary needs.</p><button type="button" onClick={() => setActiveTab("chat")}>Ask Genie <Sparkles size={16} /></button></div><div className="genie-hero-art">{[foodPhotos.north, foodPhotos.rice, foodPhotos.south].map(photo => <a key={photo.file} href={photoCreditUrl(photo.file)} target="_blank" rel="noreferrer" title={`${photo.credit} · ${photo.license}`}><img src={photo.url} alt="Illustrative cuisine photography" onError={e => {e.currentTarget.style.visibility = "hidden";}} /></a>)}</div></section>}
+        <main key={activeTab} className="genie-main">
+          {activeTab === "match" && <section className="genie-hero"><div className="genie-hero-copy"><span className="genie-eyebrow">YOUR AI FOOD CONCIERGE</span><h1>Find your next<br /><em>favorite meal.</em></h1><p>Discover delicious picks matched to your taste, budget and dietary needs.</p><button type="button" onClick={() => setActiveTab("chat")}>Ask Genie <Sparkles size={16} /></button></div><div className="genie-hero-art"><a href={photoCreditUrl(foodPhotos.north.file)} target="_blank" rel="noreferrer" title="Representative cuisine photograph"><img src={foodPhotos.north.url} alt="Indian meal served with sides" /></a></div></section>}
           {activeTab === 'match' && (
             <SmartMatchPanel
               token={token}
@@ -454,6 +455,7 @@ export default function App() {
             />
           )}
 
+          {activeTab !== "match" && <div className="genie-page-heading"><span className="genie-eyebrow">TWIGGY GENIE / {activeTab === "chat" ? "CONCIERGE" : activeTab === "group" ? "TOGETHER" : "DEVELOPER"}</span><h1>{activeTab === "chat" ? "What are you craving?" : activeTab === "group" ? "Good food, great company." : "Connect your assistant."}</h1><p>{activeTab === "chat" ? "Your personal food concierge, powered by safe commerce tools." : activeTab === "group" ? "Share a basket and split the cost with your friends." : "Explore authenticated MCP tools and inspect live responses."}</p></div>}
           {activeTab === 'group' && <GroupOrderPanel token={token} city={user.city} />}
 
           {activeTab === 'mcp' && <McpPlayground token={token} />}
@@ -619,7 +621,7 @@ export default function App() {
 
           {!cart || cart.items.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-5 text-center text-xs text-[#64748B]">
-              Your cart is empty. Chat with Genie or pick from Smart Match!
+              <ShoppingBag size={34} className="mx-auto mb-3 text-orange-400" /><strong className="block text-stone-800 mb-1">Your basket is empty</strong>Find something delicious in Discover or ask Genie.
             </div>
           ) : (
             <div className="bg-white rounded-2xl border border-stone-200 p-3.5 space-y-3 shadow-sm">
