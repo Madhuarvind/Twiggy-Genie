@@ -642,7 +642,7 @@ export default function App() {
                 {cart.items.map((item) => (
                   <div key={item.dish_id} className="flex items-center justify-between gap-2 text-xs">
                     <div className="flex items-center gap-2 min-w-0">
-                      <img src={cuisinePhoto(item.name).url} alt={item.name} className="w-9 h-9 rounded-full object-cover border border-[#f0e2d3] shrink-0" />
+                      <img src={cuisinePhoto(item.name, undefined, item.veg_type).url} alt={item.name} className="w-9 h-9 rounded-full object-cover border border-[#f0e2d3] shrink-0" />
                       <div className="min-w-0">
                       <div className="font-medium text-[#111827] truncate">{item.name}</div>
                       <div className="text-[#64748B]">₹{item.unit_price} each</div></div>

@@ -84,10 +84,10 @@ export const AuthScreen: React.FC<Props> = ({ onSuccess }) => {
         </div>
         <div className="mt-8 relative inline-flex items-center">
           <div className="w-56 h-56 sm:w-64 sm:h-64 rounded-full p-2 border-2 border-dashed border-[#FC8019]/50 bg-white shadow-xl">
-            <img src="/food/ai/hero-thali.jpg" alt="Royal Indian Thali" className="w-full h-full object-cover rounded-full" />
+            <img src="/food/ai/hero-thali.webp" alt="Royal Indian Thali" className="w-full h-full object-cover rounded-full" />
           </div>
           <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full p-1.5 border-2 border-white bg-white shadow-lg -ml-14 mt-28">
-            <img src="/food/ai/samosa-chaat.jpg" alt="Crispy Samosas" className="w-full h-full object-cover rounded-full" />
+            <img src="/food/ai/samosa-chaat.webp" alt="Crispy Samosas" className="w-full h-full object-cover rounded-full" />
           </div>
           <div className="absolute -top-2 right-0 bg-white/95 backdrop-blur rounded-2xl px-3 py-2 shadow-lg border border-stone-100 text-xs">
             <div className="font-extrabold text-[#111827]">★ 4.9 · 3,000+ Dishes</div>

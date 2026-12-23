@@ -185,7 +185,7 @@ export const SmartMatchPanel: React.FC<{
             <p className="genie-empty">No matching meals. Try adjusting your search or budget.</p>
           )}
           {visible.map(({ item, idx }) => {
-            const photo = cuisinePhoto(item.name, item.cuisine);
+            const photo = cuisinePhoto(item.name, item.cuisine, item.veg_type);
             return (
               <div key={item.dish_id} className="genie-plate-card group">
                 {/* Circular AI Studio Food Plate with dashed burnt-orange ring */}
