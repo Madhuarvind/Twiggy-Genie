@@ -1,3 +1,4 @@
+import { cuisinePhoto, photoCreditUrl } from '../foodPhotography';
 import React, { useEffect, useState } from 'react';
 import { Sparkles, Zap, BadgeIndianRupee, Star, Clock, Plus, ShieldCheck } from 'lucide-react';
 import { intelligenceApi } from '../api';
@@ -24,6 +25,8 @@ export const SmartMatchPanel: React.FC<{
   const [data, setData] = useState<SmartMatchResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [query, setQuery] = useState('');
+  const [failedPhotos, setFailedPhotos] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     let active = true;
@@ -113,6 +116,7 @@ export const SmartMatchPanel: React.FC<{
         })}
       </div>
 
+      <div className="genie-search"><input aria-label="Search recommended dishes" placeholder="Search your recommended dishes..." value={query} onChange={e => setQuery(e.target.value)} /><span>Curated for you</span></div>
       {data && (
         <div className="flex flex-wrap gap-2 text-xs">
           <span className="px-2.5 py-1 rounded-full bg-stone-100 text-[#111827] font-medium">
@@ -136,12 +140,12 @@ export const SmartMatchPanel: React.FC<{
         <div className="text-xs text-[#64748B] py-8 text-center">Running deterministic meal optimizer...</div>
       ) : (
         <div className="genie-food-grid">
-          {data?.recommendations.map((item, idx) => (
+          {data?.recommendations.map((item, idx) => ({item, idx})).filter(({item}) => `${item.name} ${item.cuisine} ${item.restaurant_name}`.toLowerCase().includes(query.toLowerCase())).map(({item, idx}) => (
             <div
               key={item.dish_id}
               className="genie-food-card"
             >
-              <div className="genie-food-art" aria-hidden="true"><span>{dishIllustration(item.name, item.cuisine)}</span></div>
+              <div className="genie-food-art"><span aria-hidden="true">{dishIllustration(item.name, item.cuisine)}</span>{(() => { const photo = cuisinePhoto(item.name, item.cuisine, item.veg_type); return photo && !failedPhotos[photo.file] ? <><img loading="lazy" src={photo.url} alt={`Representative ${item.cuisine} cuisine`} onError={() => setFailedPhotos(p => ({...p, [photo.file]:true}))} /><a className="genie-photo-credit" href={photoCreditUrl(photo.file)} target="_blank" rel="noreferrer" title={`${photo.credit} · ${photo.license}`}>Illustrative photo · {photo.credit} · {photo.license}</a></> : null; })()}</div>
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="text-[11px] font-semibold text-[#FC8019]">
@@ -155,7 +159,7 @@ export const SmartMatchPanel: React.FC<{
               </div>
 
               <div className="flex items-center gap-3 text-xs text-[#64748B]">
-                <span className="font-bold text-[#111827]">₹{item.price}</span>
+                <span className="genie-price">₹{item.price}</span>
                 <span className="inline-flex items-center gap-1">
                   <Clock className="w-3 h-3" /> {item.eta_minutes} min
                 </span>
