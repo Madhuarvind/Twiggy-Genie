@@ -1,4 +1,4 @@
-import { cuisinePhoto, photoCreditUrl } from '../foodPhotography';
+import { cuisinePhoto, photoCreditsUrl } from '../foodPhotography';
 import React, { useEffect, useState } from 'react';
 import { Sparkles, Zap, BadgeIndianRupee, Star, Clock, Plus, ShieldCheck } from 'lucide-react';
 import { intelligenceApi } from '../api';
@@ -18,6 +18,9 @@ export const SmartMatchPanel: React.FC<{
   const [query, setQuery] = useState('');
   const [adding, setAdding] = useState<string | null>(null);
   const [failedPhotos, setFailedPhotos] = useState<Record<string, boolean>>({});
+  const [category, setCategory] = useState('All');
+  const categories = ['All', ...Array.from(new Set(data?.recommendations.map(item => item.cuisine) ?? []))];
+  const visible = (data?.recommendations ?? []).map((item, idx) => ({item, idx})).filter(({item}) => (category === 'All' || item.cuisine === category) && `${item.name} ${item.cuisine} ${item.restaurant_name}`.toLowerCase().includes(query.trim().toLowerCase()));
 
   useEffect(() => {
     let active = true;
@@ -37,6 +40,7 @@ export const SmartMatchPanel: React.FC<{
       active = false;
     };
   }, [token, mode, budget]);
+  useEffect(() => { setCategory('All'); }, [mode, budget]);
 
   const handleAdd = async (dishId: string) => {
     if (adding) return;
@@ -109,6 +113,7 @@ export const SmartMatchPanel: React.FC<{
       </div>
 
       <div className="genie-search"><input aria-label="Search recommended dishes" placeholder="Search your recommended dishes..." value={query} onChange={e => setQuery(e.target.value)} /><span>Curated for you</span></div>
+      <div className="genie-categories" aria-label="Filter by cuisine">{categories.map(value => <button key={value} type="button" aria-pressed={category===value} onClick={()=>setCategory(value)}>{value}</button>)}</div>
       {data && (
         <div className="flex flex-wrap gap-2 text-xs">
           <span className="px-2.5 py-1 rounded-full bg-stone-100 text-[#111827] font-medium">
@@ -132,13 +137,13 @@ export const SmartMatchPanel: React.FC<{
         <div className="genie-food-grid" role="status" aria-label="Finding personalized meals">{Array.from({length:6},(_,i)=><div key={i} className="genie-skeleton"><div/><span/><span/></div>)}</div>
       ) : (
         <div className="genie-food-grid">
-          {data && !data.recommendations.some(item=>`${item.name} ${item.cuisine} ${item.restaurant_name}`.toLowerCase().includes(query.toLowerCase())) && <p className="genie-empty">No matching meals. Try a different search or budget.</p>}
-          {data?.recommendations.map((item, idx) => ({item, idx})).filter(({item}) => `${item.name} ${item.cuisine} ${item.restaurant_name}`.toLowerCase().includes(query.toLowerCase())).map(({item, idx}) => (
+          {data && visible.length===0 && <p className="genie-empty">No matching meals. Try a different search or budget.</p>}
+          {visible.map(({item, idx}) => (
             <div
               key={item.dish_id}
               className="genie-food-card"
             >
-              <div className="genie-food-art"><div className="genie-no-photo"><span>TWIGGY / MENU</span><strong>{item.name}</strong><small>Photo unavailable</small></div>{(() => { const photo = cuisinePhoto(item.name, item.cuisine, item.veg_type); return photo && !failedPhotos[photo.file] ? <><img loading="lazy" src={photo.url} alt={`Illustrative ${item.name}`} onError={e => { if(e.currentTarget.dataset.remote !== "1"){e.currentTarget.dataset.remote="1";e.currentTarget.src=photo.remote;}else{setFailedPhotos(p => ({...p, [photo.file]:true}));} }} /><a className="genie-photo-credit" href={photoCreditUrl(photo.file)} target="_blank" rel="noreferrer" title={`${photo.credit} · ${photo.license}`}>Photo credit ↗</a></> : null; })()}</div>
+              {(() => { const photo = cuisinePhoto(item.name); return photo && !failedPhotos[photo.id] ? <div className="genie-food-art"><img loading="lazy" src={photo.url} alt={`Illustrative ${item.name}`} onError={()=>setFailedPhotos(p=>({...p,[photo.id]:true}))}/></div> : <div className="genie-image-note">Menu item · {item.cuisine}</div>; })()}
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="text-[11px] font-semibold text-[#FC8019]">
@@ -175,6 +180,7 @@ export const SmartMatchPanel: React.FC<{
           ))}
         </div>
       )}
+      <footer className="genie-photo-footer">Dish photos are illustrative, not restaurant-specific. <a href={photoCreditsUrl} target="_blank" rel="noreferrer">Photography credits</a></footer>
     </div>
   );
 };
