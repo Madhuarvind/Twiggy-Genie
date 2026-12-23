@@ -445,7 +445,7 @@ export default function App() {
 
         {/* Center: Tabbed Workspace */}
         <main key={activeTab} className="genie-main">
-          {activeTab === "match" && <section className="genie-hero"><div className="genie-hero-copy"><span className="genie-eyebrow">YOUR AI FOOD CONCIERGE</span><h1>Find your next<br /><em>favorite meal.</em></h1><p>Discover delicious picks matched to your taste, budget and dietary needs.</p><button type="button" onClick={() => setActiveTab("chat")}>Ask Genie <Sparkles size={16} /></button></div><div className="genie-hero-art"><a href={photoCreditsUrl} target="_blank" rel="noreferrer" title="Representative cuisine photograph"><img src={foodPhotos.north.url} onError={e=>{e.currentTarget.closest("a")?.classList.add("genie-hero-photo-missing");}} alt="Indian meal served with sides" /></a></div></section>}
+          {activeTab === "match" && <section className="genie-hero"><div className="genie-hero-copy"><span className="genie-eyebrow">YOUR AI FOOD CONCIERGE</span><h1 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>Cravings understood.<br /><em>Choices perfected.</em></h1><p>Discover curated Indian dishes matched to your taste, budget, delivery ETA, and verified safety guardrails.</p><button type="button" onClick={() => setActiveTab("chat")}>Ask Genie <Sparkles size={16} /></button></div><div className="genie-hero-art"><div className="genie-hero-circles"><img className="circle-main" src={foodPhotos.north.url} alt="Indian Thali" /><img className="circle-top" src={foodPhotos.dosa.url} alt="Masala Dosa" /><img className="circle-bottom" src={foodPhotos.dessert.url} alt="Gulab Jamun" /></div></div></section>}
           {activeTab === 'match' && (
             <SmartMatchPanel
               token={token}

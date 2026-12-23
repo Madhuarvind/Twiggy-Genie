@@ -112,3 +112,14 @@ body{margin:0}button:focus-visible,input:focus-visible,select:focus-visible,a:fo
 @media(max-width:760px){.genie-food-grid{gap:10px}.genie-food-card{padding:9px}.genie-categories{gap:5px}.genie-categories button{padding:7px 10px}}
 @media(max-width:360px){.genie-food-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.genie-food-art img,.genie-tool-page button,.genie-modal button,.genie-auth-form button{transition:none}}
+
+
+/* Luxury overlapping circular hero food photography */
+.genie-hero{background:linear-gradient(135deg,#fff5eb 0%,#fbe8d3 100%);border:1px solid #f2dcc4;box-shadow:0 12px 32px rgba(101,64,28,.08)}
+.genie-hero-circles{position:relative;width:270px;height:230px;display:flex;align-items:center;justify-content:center}
+.genie-hero-circles img{border-radius:9999px;object-fit:cover;border:4px solid #fffdf9;box-shadow:0 14px 30px rgba(66,37,12,.18);transition:transform .25s ease}
+.genie-hero-circles .circle-main{width:176px;height:176px;z-index:2}
+.genie-hero-circles .circle-top{position:absolute;top:0;right:4px;width:104px;height:104px;z-index:3}
+.genie-hero-circles .circle-bottom{position:absolute;bottom:0;left:6px;width:96px;height:96px;z-index:3}
+.genie-hero-circles img:hover{transform:scale(1.05)}
+@media(max-width:760px){.genie-hero-circles{width:210px;height:180px}.genie-hero-circles .circle-main{width:136px;height:136px}.genie-hero-circles .circle-top{width:82px;height:82px}.genie-hero-circles .circle-bottom{width:76px;height:76px}}
