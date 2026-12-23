@@ -17,17 +17,31 @@
   {
     "name": "Chettinad Chicken",
     "id": "chettinad-chicken",
-    "article": "Chettinad Chicken"
+    "article": "Chettinad Chicken",
+    "file": "Chicken Chettinad 01.JPG",
+    "alternatives": [
+      "Chicken Chettinad.jpg"
+    ]
   },
   {
     "name": "Chicken Kathi Roll",
     "id": "chicken-kathi-roll",
-    "article": "Chicken Kathi Roll"
+    "article": "Chicken Kathi Roll",
+    "file": "Chicken-kathi-roll-recipe.jpg",
+    "alternatives": [
+      "Chicken Kathi Roll (5646735923).jpg",
+      "Chicken rolls.jpg"
+    ]
   },
   {
     "name": "Chilli Paneer",
     "id": "chilli-paneer",
-    "article": "Chilli paneer"
+    "article": "Chilli paneer",
+    "file": "Chilli Paneer.JPG",
+    "alternatives": [
+      "Chilly Paneer 01.jpg",
+      "Paneer Chilli.jpg"
+    ]
   },
   {
     "name": "Chocolate Brownie",
@@ -37,12 +51,21 @@
   {
     "name": "Chole Bhature",
     "id": "chole-bhature",
-    "article": "Chole Bhature"
+    "article": "Chole Bhature",
+    "file": "CHOLE BHATURE.JPG",
+    "alternatives": [
+      "Spicy Chole Bhature.jpg",
+      "Punjabi chole bhature.jpg"
+    ]
   },
   {
     "name": "Crab Masala",
     "id": "crab-masala",
-    "article": "Crab Masala"
+    "article": "Crab Masala",
+    "file": "Crabmasala.jpg",
+    "alternatives": [
+      "Crab masala.jpg"
+    ]
   },
   {
     "name": "Dabeli",
@@ -63,22 +86,38 @@
   {
     "name": "Egg Fried Rice",
     "id": "egg-fried-rice",
-    "article": "Egg Fried Rice"
+    "article": "Egg Fried Rice",
+    "file": "Egg Fried rice.jpg",
+    "alternatives": [
+      "Egg fried Rice.jpg"
+    ]
   },
   {
     "name": "Fish Fry",
     "id": "fish-fry",
-    "article": "Fish Fry"
+    "article": "Fish Fry",
+    "file": "Fish fry (in Kerala style).jpg",
+    "alternatives": [
+      "Meen Varuthathu.jpg",
+      "Karimeen fish fry.JPG"
+    ]
   },
   {
     "name": "Fruit Custard",
     "id": "fruit-custard",
-    "article": "Fruit Custard"
+    "article": "Fruit Custard",
+    "file": "Fruit Custard.jpg",
+    "alternatives": [
+      "Fruit custard.JPG"
+    ]
   },
   {
     "name": "Grilled Chicken Bowl",
     "id": "grilled-chicken-bowl",
-    "article": "Grilled Chicken Bowl"
+    "article": "Grilled Chicken Bowl",
+    "file": "Charcoal-grilled chicken bowl of Sukiya.jpg",
+    "alternatives": [],
+    "note": "Representative preparation; not an exact restaurant recipe. Review before release."
   },
   {
     "name": "Gulab Jamun",
@@ -99,7 +138,12 @@
   {
     "name": "Jeera Rice",
     "id": "jeera-rice",
-    "article": "Jeera Rice"
+    "article": "Jeera Rice",
+    "file": "Jeera Rice.jpg",
+    "alternatives": [
+      "Jeera-rice.JPG",
+      "Jeera rice.jpg"
+    ]
   },
   {
     "name": "Kadai Paneer",
@@ -146,7 +190,11 @@
   {
     "name": "Paneer Biryani",
     "id": "paneer-biryani",
-    "article": "Paneer Biryani"
+    "article": "Paneer Biryani",
+    "file": "Paneer Biriyani 02.jpg",
+    "alternatives": [
+      "Jyostna 407.JPG"
+    ]
   },
   {
     "name": "Paneer Butter Masala",
@@ -156,7 +204,12 @@
   {
     "name": "Paneer Tikka Salad",
     "id": "paneer-tikka-salad",
-    "article": "Paneer Tikka Salad"
+    "article": "Paneer Tikka Salad",
+    "file": "Paneer Salad.jpg",
+    "alternatives": [
+      "Grilled paneer & vegetables.jpg"
+    ],
+    "note": "Representative preparation; not an exact restaurant recipe. Review before release."
   },
   {
     "name": "Pani Puri",
@@ -177,12 +230,20 @@
   {
     "name": "Prawn Curry",
     "id": "prawn-curry",
-    "article": "Prawn Curry"
+    "article": "Prawn Curry",
+    "file": "Prawn Curry.JPG",
+    "alternatives": [
+      "Homemade prawn curry.jpg"
+    ]
   },
   {
     "name": "Quinoa Salad",
     "id": "quinoa-salad",
-    "article": "Quinoa Salad"
+    "article": "Quinoa Salad",
+    "file": "Quinoa Salad (5046605126).jpg",
+    "alternatives": [
+      "Quinoa salad (29307761548).jpg"
+    ]
   },
   {
     "name": "Rasmalai",
@@ -203,12 +264,18 @@
   {
     "name": "Schezwan Fried Rice",
     "id": "schezwan-fried-rice",
-    "article": "Schezwan Fried Rice"
+    "article": "Schezwan Fried Rice",
+    "file": "Schezwan fried rice.jpg",
+    "alternatives": []
   },
   {
     "name": "Sprouts Chaat",
     "id": "sprouts-chaat",
-    "article": "Sprouts Chaat"
+    "article": "Sprouts Chaat",
+    "file": "Sprout Chaat.jpg",
+    "alternatives": [
+      "Sprout chaat.jpg"
+    ]
   },
   {
     "name": "Vada Pav",
@@ -219,17 +286,28 @@
   {
     "name": "Veg Dum Biryani",
     "id": "veg-dum-biryani",
-    "article": "Veg Dum Biryani"
+    "article": "Veg Dum Biryani",
+    "file": "Veg Kaju Dum Biryani.jpg",
+    "alternatives": [
+      "Veg-Biryani.jpg"
+    ],
+    "note": "Representative preparation; not an exact restaurant recipe. Review before release."
   },
   {
     "name": "Veg Hakka Noodles",
     "id": "veg-hakka-noodles",
-    "article": "Veg Hakka Noodles"
+    "article": "Veg Hakka Noodles",
+    "file": "Hakka Noodles Veg.jpg",
+    "alternatives": [
+      "Hakka Noodles.JPG"
+    ]
   },
   {
     "name": "Veg Manchurian",
     "id": "veg-manchurian",
-    "article": "Veg Manchurian"
+    "article": "Veg Manchurian",
+    "file": "Manchurian.jpg",
+    "alternatives": []
   },
   {
     "name": "Veg Thali",
