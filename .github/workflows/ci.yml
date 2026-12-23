@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+      - name: Run pytest
+        run: pytest -v tests
+
+  frontend:
+    name: Frontend Build & Assets
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend dependencies
+        run: npm --prefix frontend ci
+      - name: Build frontend
+        run: npm --prefix frontend run build
+      - name: Verify all 12 AI food .webp assets exist
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const dir = path.join("frontend", "public", "food", "ai");
+            const expected = [
+              "biryani.webp",
+              "butter-chicken.webp",
+              "chilli-paneer.webp",
+              "gulab-jamun.webp",
+              "hakka-noodles.webp",
+              "healthy-salad.webp",
+              "hero-thali.webp",
+              "idli-vada.webp",
+              "masala-dosa.webp",
+              "paneer-butter-masala.webp",
+              "pav-bhaji.webp",
+              "samosa-chaat.webp",
+            ];
+            if (!fs.existsSync(dir)) {
+              console.error(`Missing directory: ${dir}`);
+              process.exit(1);
+            }
+            const actual = fs.readdirSync(dir).filter((f) => f.endsWith(".webp")).sort();
+            const missing = expected.filter((f) => !actual.includes(f));
+            if (actual.length !== 12 || missing.length > 0) {
+              console.error(`Expected 12 .webp files in ${dir}; found ${actual.length}. Missing: ${JSON.stringify(missing)}; Actual: ${JSON.stringify(actual)}`);
+              process.exit(1);
+            }
+            console.log(`Verified ${actual.length} .webp files in ${dir}.`);
+          '
