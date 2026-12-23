@@ -68,3 +68,6 @@ AI-powered food ordering over MCP, built for India AI Open Round 2.
 
 ## AI Usage Log
 - Assisted with backend scaffolding, React/Tailwind UI components, pytest suite, and eval harness design. Initial local verification was reported by the developer; subsequent ChatGPT-assisted security and evaluation patches require fresh verification.
+
+## Food photography and UI
+Run `cd frontend` then `npm run photos` to import the attributed dish photos into `public/food` before building. The Docker build attempts the same import. Images are illustrative, not restaurant-specific; source and license links are included in `public/food/credits.json` after import. Missing assets fall back to a text card. The source currently maps five photo subjects; additional dishes need their own reviewed assets. The latest UI changes have not yet been independently browser-tested.
