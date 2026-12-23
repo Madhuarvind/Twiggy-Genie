@@ -1,0 +1,245 @@
+[
+  {
+    "name": "Aloo Paratha",
+    "id": "aloo-paratha",
+    "article": "Aloo paratha"
+  },
+  {
+    "name": "Bhel Puri",
+    "id": "bhel-puri",
+    "article": "Bhelpuri"
+  },
+  {
+    "name": "Butter Chicken",
+    "id": "butter-chicken",
+    "article": "Butter Chicken"
+  },
+  {
+    "name": "Chettinad Chicken",
+    "id": "chettinad-chicken",
+    "article": "Chettinad Chicken"
+  },
+  {
+    "name": "Chicken Kathi Roll",
+    "id": "chicken-kathi-roll",
+    "article": "Chicken Kathi Roll"
+  },
+  {
+    "name": "Chilli Paneer",
+    "id": "chilli-paneer",
+    "article": "Chilli paneer"
+  },
+  {
+    "name": "Chocolate Brownie",
+    "id": "chocolate-brownie",
+    "article": "Chocolate brownie"
+  },
+  {
+    "name": "Chole Bhature",
+    "id": "chole-bhature",
+    "article": "Chole Bhature"
+  },
+  {
+    "name": "Crab Masala",
+    "id": "crab-masala",
+    "article": "Crab Masala"
+  },
+  {
+    "name": "Dabeli",
+    "id": "dabeli",
+    "article": "Dabeli",
+    "file": "Daabeli.JPG"
+  },
+  {
+    "name": "Dal Makhani",
+    "id": "dal-makhani",
+    "article": "Dal Makhani"
+  },
+  {
+    "name": "Egg Biryani",
+    "id": "egg-biryani",
+    "article": "Egg biryani"
+  },
+  {
+    "name": "Egg Fried Rice",
+    "id": "egg-fried-rice",
+    "article": "Egg Fried Rice"
+  },
+  {
+    "name": "Fish Fry",
+    "id": "fish-fry",
+    "article": "Fish Fry"
+  },
+  {
+    "name": "Fruit Custard",
+    "id": "fruit-custard",
+    "article": "Fruit Custard"
+  },
+  {
+    "name": "Grilled Chicken Bowl",
+    "id": "grilled-chicken-bowl",
+    "article": "Grilled Chicken Bowl"
+  },
+  {
+    "name": "Gulab Jamun",
+    "id": "gulab-jamun",
+    "article": "Gulab jamun",
+    "file": "Gulabjamun.jpg"
+  },
+  {
+    "name": "Hyderabadi Chicken Biryani",
+    "id": "hyderabadi-chicken-biryani",
+    "article": "Hyderabadi biryani"
+  },
+  {
+    "name": "Idli Sambar",
+    "id": "idli-sambar",
+    "article": "Idli"
+  },
+  {
+    "name": "Jeera Rice",
+    "id": "jeera-rice",
+    "article": "Jeera Rice"
+  },
+  {
+    "name": "Kadai Paneer",
+    "id": "kadai-paneer",
+    "article": "Kadai Paneer"
+  },
+  {
+    "name": "Kung Pao Chicken",
+    "id": "kung-pao-chicken",
+    "article": "Kung Pao Chicken"
+  },
+  {
+    "name": "Lemon Rice",
+    "id": "lemon-rice",
+    "article": "Lemon Rice"
+  },
+  {
+    "name": "Masala Dosa",
+    "id": "masala-dosa",
+    "article": "Masala Dosa",
+    "file": "Masala dosa 01.jpg"
+  },
+  {
+    "name": "Medu Vada",
+    "id": "medu-vada",
+    "article": "Medu vada"
+  },
+  {
+    "name": "Millet Khichdi",
+    "id": "millet-khichdi",
+    "article": "Khichdi"
+  },
+  {
+    "name": "Mutton Biryani",
+    "id": "mutton-biryani",
+    "article": "Mutton Biryani"
+  },
+  {
+    "name": "Mysore Masala Dosa",
+    "id": "mysore-masala-dosa",
+    "article": "Masala dosa",
+    "file": "Masala dosa 01.jpg"
+  },
+  {
+    "name": "Paneer Biryani",
+    "id": "paneer-biryani",
+    "article": "Paneer Biryani"
+  },
+  {
+    "name": "Paneer Butter Masala",
+    "id": "paneer-butter-masala",
+    "article": "Paneer Butter Masala"
+  },
+  {
+    "name": "Paneer Tikka Salad",
+    "id": "paneer-tikka-salad",
+    "article": "Paneer Tikka Salad"
+  },
+  {
+    "name": "Pani Puri",
+    "id": "pani-puri",
+    "article": "Panipuri",
+    "file": "PaaniPuri.jpg"
+  },
+  {
+    "name": "Pav Bhaji",
+    "id": "pav-bhaji",
+    "article": "Pav Bhaji"
+  },
+  {
+    "name": "Peanut Chikki",
+    "id": "peanut-chikki",
+    "article": "Chikki"
+  },
+  {
+    "name": "Prawn Curry",
+    "id": "prawn-curry",
+    "article": "Prawn Curry"
+  },
+  {
+    "name": "Quinoa Salad",
+    "id": "quinoa-salad",
+    "article": "Quinoa Salad"
+  },
+  {
+    "name": "Rasmalai",
+    "id": "rasmalai",
+    "article": "Ras malai",
+    "file": "Ras-Malai.jpg"
+  },
+  {
+    "name": "Rava Upma",
+    "id": "rava-upma",
+    "article": "Upma"
+  },
+  {
+    "name": "Rogan Josh",
+    "id": "rogan-josh",
+    "article": "Rogan Josh"
+  },
+  {
+    "name": "Schezwan Fried Rice",
+    "id": "schezwan-fried-rice",
+    "article": "Schezwan Fried Rice"
+  },
+  {
+    "name": "Sprouts Chaat",
+    "id": "sprouts-chaat",
+    "article": "Sprouts Chaat"
+  },
+  {
+    "name": "Vada Pav",
+    "id": "vada-pav",
+    "article": "Vada pav",
+    "file": "VADA PAV.jpg"
+  },
+  {
+    "name": "Veg Dum Biryani",
+    "id": "veg-dum-biryani",
+    "article": "Veg Dum Biryani"
+  },
+  {
+    "name": "Veg Hakka Noodles",
+    "id": "veg-hakka-noodles",
+    "article": "Veg Hakka Noodles"
+  },
+  {
+    "name": "Veg Manchurian",
+    "id": "veg-manchurian",
+    "article": "Veg Manchurian"
+  },
+  {
+    "name": "Veg Thali",
+    "id": "veg-thali",
+    "article": "Thali",
+    "file": "Indian Thali 2024.jpg"
+  },
+  {
+    "name": "Veg Thali (Coastal)",
+    "id": "veg-thali-coastal",
+    "article": "Thali"
+  }
+]
