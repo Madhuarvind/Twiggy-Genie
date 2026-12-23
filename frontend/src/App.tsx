@@ -23,10 +23,13 @@ import {
   Users,
   Activity,
   Store,
+  Receipt,
 } from 'lucide-react';
 import { api, intelligenceApi } from './api';
 import { AuthScreen } from './components/AuthScreen';
+import { CartRecoveryCard } from './components/CartRecoveryCard';
 import { GroupOrderPanel } from './components/GroupOrderPanel';
+import { OrdersPage } from './components/OrdersPage';
 import { InsightsPanel } from './components/InsightsPanel';
 import { McpPlayground } from './components/McpPlayground';
 import { MealPlannerPanel } from './components/MealPlannerPanel';
@@ -45,7 +48,7 @@ const QUICK_PROMPTS = [
   'Make it two and preview my order',
 ];
 
-type TabId = 'chat' | 'match' | 'restaurants' | 'group' | 'mcp' | 'insights';
+type TabId = 'chat' | 'match' | 'restaurants' | 'orders' | 'group' | 'mcp' | 'insights';
 
 export default function App() {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('twiggy_token'));
@@ -356,6 +359,7 @@ export default function App() {
             { id: 'chat', label: 'Genie AI', icon: MessageSquare },
             { id: 'match', label: 'Discover', icon: SlidersHorizontal },
             { id: 'restaurants', label: 'Restaurants', icon: Store },
+            { id: 'orders', label: 'Orders', icon: Receipt },
             { id: 'group', label: 'Group Order', icon: Users },
             { id: 'mcp', label: 'MCP Playground', icon: Terminal },
             { id: 'insights', label: 'Insights', icon: Activity },
@@ -477,10 +481,16 @@ export default function App() {
             />
           )}
 
+          {activeTab === 'match' && (
+            <div className="px-7 pb-8">
+              <CartRecoveryCard token={token} defaultBudget={user.default_budget} onCartUpdated={(c) => { setCart(c); setPreview(null); refreshShield(token); }} />
+            </div>
+          )}
           {activeTab !== "match" && <div className="genie-page-heading"><span className="genie-eyebrow">TWIGGY GENIE / {activeTab === "chat" ? "CONCIERGE" : activeTab === "group" ? "TOGETHER" : "DEVELOPER"}</span><h1>{activeTab === "chat" ? "What are you craving?" : activeTab === "group" ? "Good food, great company." : "Connect your assistant."}</h1><p>{activeTab === "chat" ? "Your personal food concierge, powered by safe commerce tools." : activeTab === "group" ? "Share a basket and split the cost with your friends." : "Explore authenticated MCP tools and inspect live responses."}</p></div>}
           {activeTab === 'group' && <GroupOrderPanel token={token} city={user.city} />}
 
           {activeTab === 'mcp' && <McpPlayground token={token} />}
+          {activeTab === 'orders' && <OrdersPage token={token} orders={orders} onOrdersChange={setOrders} onCartUpdated={(c) => { setCart(c); setPreview(null); refreshShield(token); }} />}
           {activeTab === 'insights' && <InsightsPanel token={token} />}
           {activeTab === 'restaurants' && (
             <RestaurantsPage
