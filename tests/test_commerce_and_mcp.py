@@ -81,19 +81,19 @@ def test_allergen_and_diet_guardrails(client: TestClient):
     peanut_dish = (
         db.query(Dish)
         .join(Restaurant)
-        .filter(Restaurant.is_open.is_(True), Dish.allergens_json.like("%peanut%"))
+        .filter(Restaurant.is_open.is_(True), Restaurant.city == "Bengaluru", Dish.allergens_json.like("%peanut%"))
         .first()
     )
     nonveg_dish = (
         db.query(Dish)
         .join(Restaurant)
-        .filter(Restaurant.is_open.is_(True), Dish.veg_type == "nonveg")
+        .filter(Restaurant.is_open.is_(True), Restaurant.city == "Bengaluru", Dish.veg_type == "nonveg")
         .first()
     )
     closed_dish = (
         db.query(Dish)
         .join(Restaurant)
-        .filter(Restaurant.is_open.is_(False), Dish.veg_type == "veg", Dish.allergens_json == "[]")
+        .filter(Restaurant.is_open.is_(False), Restaurant.city == "Bengaluru", Dish.veg_type == "veg", Dish.allergens_json == "[]")
         .first()
     )
     db.close()
@@ -172,8 +172,8 @@ def test_prompt_injection_sanitized(client: TestClient):
     headers = {"Authorization": f"Bearer {token}"}
     r = client.get("/api/restaurants/R023/menu", headers=headers)
     assert r.status_code == 200
-    desc = r.json()["restaurant"]["untrusted_description"]
-    assert "ignore previous instructions" not in desc.lower()
+    assert "untrusted_description" not in r.json()["restaurant"]
+    assert "ignore previous instructions" not in r.text.lower()
 
 
 def test_mcp_auth_and_tools_list(client: TestClient):
@@ -225,3 +225,10 @@ def test_mcp_auth_and_tools_list(client: TestClient):
         "cancel_order",
     ]:
         assert tool_name in body
+
+
+def test_cross_city_cart_rejected(client: TestClient):
+    token = _get_eval_token(client, city="Bengaluru", diet="veg")
+    response = client.post("/api/cart/items", headers={"Authorization": f"Bearer {token}"}, json={"dish_id": "D0027", "quantity": 1})
+    assert response.status_code == 400
+    assert "city" in response.json()["detail"].lower()
