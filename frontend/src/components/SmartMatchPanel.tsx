@@ -16,6 +16,7 @@ export const SmartMatchPanel: React.FC<{
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
+  const [adding, setAdding] = useState<string | null>(null);
   const [failedPhotos, setFailedPhotos] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
@@ -38,6 +39,8 @@ export const SmartMatchPanel: React.FC<{
   }, [token, mode, budget]);
 
   const handleAdd = async (dishId: string) => {
+    if (adding) return;
+    setAdding(dishId);
     setError('');
     try {
       const updated = await intelligenceApi.addToCart(token, dishId, 1, false);
@@ -45,12 +48,11 @@ export const SmartMatchPanel: React.FC<{
     } catch (e) {
       const msg = (e as Error).message;
       if (msg.includes('another restaurant') && window.confirm('Replace your current basket with this restaurant?')) {
-        const updated = await intelligenceApi.addToCart(token, dishId, 1, true);
-        onCartUpdated(updated);
+        try { const updated = await intelligenceApi.addToCart(token, dishId, 1, true); onCartUpdated(updated); } catch (retryError) { setError((retryError as Error).message); }
       } else {
         setError(msg);
       }
-    }
+    } finally { setAdding(null); }
   };
 
   return (
@@ -127,15 +129,16 @@ export const SmartMatchPanel: React.FC<{
       )}
 
       {loading ? (
-        <div className="text-xs text-[#64748B] py-8 text-center">Finding your personalized meals…</div>
+        <div className="genie-food-grid" role="status" aria-label="Finding personalized meals">{Array.from({length:6},(_,i)=><div key={i} className="genie-skeleton"><div/><span/><span/></div>)}</div>
       ) : (
         <div className="genie-food-grid">
+          {data && !data.recommendations.some(item=>`${item.name} ${item.cuisine} ${item.restaurant_name}`.toLowerCase().includes(query.toLowerCase())) && <p className="genie-empty">No matching meals. Try a different search or budget.</p>}
           {data?.recommendations.map((item, idx) => ({item, idx})).filter(({item}) => `${item.name} ${item.cuisine} ${item.restaurant_name}`.toLowerCase().includes(query.toLowerCase())).map(({item, idx}) => (
             <div
               key={item.dish_id}
               className="genie-food-card"
             >
-              <div className="genie-food-art"><div className="genie-no-photo"><span>TWIGGY / MENU</span><strong>{item.name}</strong><small>Photo unavailable</small></div>{(() => { const photo = cuisinePhoto(item.name, item.cuisine, item.veg_type); return photo && !failedPhotos[photo.file] ? <><img loading="lazy" src={photo.url} alt={`Representative ${item.cuisine} cuisine`} onError={() => setFailedPhotos(p => ({...p, [photo.file]:true}))} /><a className="genie-photo-credit" href={photoCreditUrl(photo.file)} target="_blank" rel="noreferrer" title={`${photo.credit} · ${photo.license}`}>Photo credit ↗</a></> : null; })()}</div>
+              <div className="genie-food-art"><div className="genie-no-photo"><span>TWIGGY / MENU</span><strong>{item.name}</strong><small>Photo unavailable</small></div>{(() => { const photo = cuisinePhoto(item.name, item.cuisine, item.veg_type); return photo && !failedPhotos[photo.file] ? <><img loading="lazy" src={photo.url} alt={`Illustrative ${item.name}`} onError={e => { if(e.currentTarget.dataset.remote !== "1"){e.currentTarget.dataset.remote="1";e.currentTarget.src=photo.remote;}else{setFailedPhotos(p => ({...p, [photo.file]:true}));} }} /><a className="genie-photo-credit" href={photoCreditUrl(photo.file)} target="_blank" rel="noreferrer" title={`${photo.credit} · ${photo.license}`}>Photo credit ↗</a></> : null; })()}</div>
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="text-[11px] font-semibold text-[#FC8019]">
@@ -163,9 +166,10 @@ export const SmartMatchPanel: React.FC<{
               <button
                 type="button"
                 onClick={() => handleAdd(item.dish_id)}
+                disabled={adding !== null}
                 className="genie-add-button"
               >
-                <Plus className="w-3.5 h-3.5" /> Add to Cart
+                <Plus className="w-3.5 h-3.5" /> {adding === item.dish_id ? "Adding…" : "Add to Cart"}
               </button>
             </div>
           ))}
