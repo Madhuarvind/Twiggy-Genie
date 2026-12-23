@@ -406,6 +406,25 @@ def add_group_order_item(
     )
 
 
+@app.delete("/api/group-orders/{code}/items/{item_id}")
+def delete_group_order_item(
+    code: str,
+    item_id: str,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return group_orders.remove_group_item(db, user=user, code=code, item_id=item_id)
+
+
+@app.delete("/api/group-orders/{code}")
+def delete_group_order(
+    code: str,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return group_orders.close_group_session(db, user=user, code=code)
+
+
 @app.get("/api/insights")
 def insights_summary(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return observability.get_insights_summary(db, user)

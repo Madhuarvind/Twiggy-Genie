@@ -58,7 +58,13 @@ def get_insights_summary(db: Session, user: User) -> dict[str, Any]:
     if EVAL_RESULTS_PATH.exists():
         try:
             raw = json.loads(EVAL_RESULTS_PATH.read_text(encoding="utf-8"))
-            eval_summary = {k: v for k, v in raw.items() if k != "results"}
+            mtime = EVAL_RESULTS_PATH.stat().st_mtime
+            from datetime import datetime, timezone
+            eval_summary = {
+                **{k: v for k, v in raw.items() if k != "results"},
+                "source": "historical_snapshot",
+                "recorded_at": datetime.fromtimestamp(mtime, tz=timezone.utc).isoformat(),
+            }
         except Exception:
             eval_summary = None
 

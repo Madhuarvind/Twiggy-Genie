@@ -150,3 +150,33 @@ def serialize_group_session(db: Session, group: GroupOrder) -> dict[str, Any]:
         "total_amount": total,
         "member_splits": [{"member_name": k, "amount": v} for k, v in by_member.items()],
     }
+
+
+def remove_group_item(db: Session, *, user: User, code: str, item_id: str) -> dict[str, Any]:
+    group = db.query(GroupOrder).filter(GroupOrder.code == code.strip().upper()).first()
+    if not group:
+        raise CommerceError(404, f"Group order '{code}' not found.")
+    item = (
+        db.query(GroupOrderItem)
+        .filter(GroupOrderItem.id == item_id.strip(), GroupOrderItem.group_code == group.code)
+        .first()
+    )
+    if not item:
+        raise CommerceError(404, f"Group item '{item_id}' not found.")
+    if item.added_by_user_id != user.id and group.host_user_id != user.id:
+        raise CommerceError(403, "Only the item owner or group host can remove this item.")
+    db.delete(item)
+    db.commit()
+    db.refresh(group)
+    return serialize_group_session(db, group)
+
+
+def close_group_session(db: Session, *, user: User, code: str) -> dict[str, Any]:
+    group = db.query(GroupOrder).filter(GroupOrder.code == code.strip().upper()).first()
+    if not group:
+        raise CommerceError(404, f"Group order '{code}' not found.")
+    if group.host_user_id != user.id:
+        raise CommerceError(403, "Only the group host can close this group order.")
+    db.delete(group)
+    db.commit()
+    return {"code": group.code, "status": "closed"}

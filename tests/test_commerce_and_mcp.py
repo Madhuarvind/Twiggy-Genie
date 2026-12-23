@@ -280,3 +280,32 @@ def test_insights_endpoint(client: TestClient):
     assert "total_tool_executions" in body
     assert "total_guardrail_blocks" in body
     assert "recent_events" in body
+
+
+def test_group_order_authorization(client: TestClient):
+    host_tok = _get_eval_token(client, diet="veg", allergens=[], city="Bengaluru", budget=500)
+    other_tok = _get_eval_token(client, diet="veg", allergens=[], city="Bengaluru", budget=500)
+    host_h = {"Authorization": f"Bearer {host_tok}"}
+    other_h = {"Authorization": f"Bearer {other_tok}"}
+
+    rec = client.get("/api/recommendations?mode=balanced&budget=500", headers=host_h).json()
+    rest_id = rec["recommendations"][0]["restaurant_id"]
+    dish_id = rec["recommendations"][0]["dish_id"]
+
+    grp = client.post("/api/group-orders", headers=host_h, json={"restaurant_id": rest_id}).json()
+    code = grp["code"]
+
+    added = client.post(
+        f"/api/group-orders/{code}/items",
+        headers=host_h,
+        json={"member_name": "Host", "member_diet": "veg", "member_allergens": [], "dish_id": dish_id, "quantity": 1},
+    ).json()
+    item_id = added["items"][0]["id"]
+
+    # Another user cannot delete the host's item or close the host's group order
+    assert client.delete(f"/api/group-orders/{code}/items/{item_id}", headers=other_h).status_code == 403
+    assert client.delete(f"/api/group-orders/{code}", headers=other_h).status_code == 403
+
+    # Host can delete the item and close the group order
+    assert client.delete(f"/api/group-orders/{code}/items/{item_id}", headers=host_h).status_code == 200
+    assert client.delete(f"/api/group-orders/{code}", headers=host_h).status_code == 200
