@@ -54,6 +54,8 @@ AI-powered food ordering over MCP, built for India AI Open Round 2.
   Use the returned `{"token": "..."}` as `Authorization: Bearer <token>` against `/mcp` or `/api/*`.
 
 ## Tests & Evals
+
+**Historical baseline:** the results below predate stricter task-evidence checks and checkout hardening. They are not a verified score for the current revision. Run `python evals/run_evals.py --limit 40` to generate `evals/strict_results.json`. Regression tests must also be rerun.
 - **Unit & Integration Tests** (`pytest -v tests/test_commerce_and_mcp.py`): **5/5 passed**
 - **End-to-End Agent Evals** (`python evals/run_evals.py --limit 25 --delay 2.0`, model `gemini-3.5-flash-lite`):
   - **Intents evaluated**: 25
@@ -65,4 +67,4 @@ AI-powered food ordering over MCP, built for India AI Open Round 2.
   - Full per-intent trace saved in `evals/latest_results.json`.
 
 ## AI Usage Log
-- Assisted with backend scaffolding, React/Tailwind UI components, pytest suite, and eval harness design. All guardrail logic, MCP auth middleware, and tests were verified locally.
+- Assisted with backend scaffolding, React/Tailwind UI components, pytest suite, and eval harness design. Initial local verification was reported by the developer; subsequent ChatGPT-assisted security and evaluation patches require fresh verification.
