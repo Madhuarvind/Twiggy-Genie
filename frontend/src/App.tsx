@@ -47,7 +47,7 @@ export default function App() {
   const [cart, setCart] = useState<Cart | null>(null);
   const [shield, setShield] = useState<ShieldStatus | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
-  const [activeTab, setActiveTab] = useState<TabId>('chat');
+  const [activeTab, setActiveTab] = useState<TabId>('match');
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'welcome',
@@ -325,9 +325,9 @@ export default function App() {
   }
 
   return (
-    <div className="h-screen flex flex-col bg-[#FFF7ED]/30">
+    <div className="genie-shell">
       {/* Top Navbar */}
-      <header className="h-14 bg-white border-b border-stone-200 px-4 flex items-center justify-between shrink-0 gap-3">
+      <header className="genie-header">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl bg-[#FC8019] text-white flex items-center justify-center shadow-sm">
             <Sparkles className="w-4 h-4" />
@@ -343,7 +343,7 @@ export default function App() {
         </div>
 
         {/* Workspace Navigation Tabs */}
-        <nav className="flex items-center gap-1 bg-stone-100 p-1 rounded-xl text-xs font-semibold">
+        <nav className="genie-nav">
           {[
             { id: 'chat', label: 'Genie AI', icon: MessageSquare },
             { id: 'match', label: 'Smart Match', icon: SlidersHorizontal },
@@ -389,9 +389,9 @@ export default function App() {
       </header>
 
       {/* Main 3-Column Workspace */}
-      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12">
+      <div className="genie-workspace">
         {/* Left: Genie Insights & Order Companion */}
-        <aside className="hidden lg:flex lg:col-span-3 flex-col border-r border-stone-200 bg-stone-50/70 p-3.5 gap-3 overflow-y-auto">
+        <aside className="genie-sidebar">
           <div className="rounded-2xl bg-white border border-stone-200 p-3.5 space-y-2 shadow-sm">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-[#111827] flex items-center gap-1.5">
@@ -439,7 +439,8 @@ export default function App() {
         </aside>
 
         {/* Center: Tabbed Workspace */}
-        <main className="lg:col-span-6 flex flex-col min-h-0 bg-white">
+        <main className="genie-main">
+          {activeTab === "match" && <section className="genie-hero"><div className="genie-hero-copy"><span className="genie-eyebrow">YOUR AI FOOD CONCIERGE</span><h1>Good food.<br />Better moods.</h1><p>Discover delicious picks matched to your taste, budget and dietary needs.</p><button type="button" onClick={() => setActiveTab("chat")}>Ask Genie <Sparkles size={16} /></button></div><div className="genie-hero-art" aria-hidden="true"><span>🍛</span><span>🥗</span><span>🍜</span></div></section>}
           {activeTab === 'match' && (
             <SmartMatchPanel
               token={token}
@@ -586,8 +587,8 @@ export default function App() {
         </main>
 
         {/* Right: Genie Safety Shield + Live Cart */}
-        <aside className="lg:col-span-3 border-l border-stone-200 bg-stone-50/70 p-3.5 flex flex-col gap-3 overflow-y-auto">
-          <SafetyShield shield={shield} />
+        <aside className="genie-cart">
+          <div className="genie-cart-heading"><span className="genie-eyebrow">YOUR DELIVERY</span><h2>My order</h2><p>{user.city} · {user.diet}</p></div>
 
           <div className="flex items-center justify-between pt-1">
             <div className="flex items-center gap-2 font-bold text-[#111827] text-sm">
@@ -717,6 +718,7 @@ export default function App() {
               )}
             </div>
           )}
+          <SafetyShield shield={shield} />
         </aside>
       </div>
 
