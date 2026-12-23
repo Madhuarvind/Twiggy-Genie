@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 
-from backend import commerce, group_orders, optimizer
+from backend import commerce, group_orders, observability, optimizer
 from backend.agent import run_agent_stream
 from backend.auth import (
     create_access_token,
@@ -383,8 +383,8 @@ def create_group_order(
 
 
 @app.get("/api/group-orders/{code}")
-def get_group_order(code: str, user: User = Depends(get_current_user)):
-    return group_orders.get_group_session(code)
+def get_group_order(code: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return group_orders.get_group_session(db, code)
 
 
 @app.post("/api/group-orders/{code}/items")
@@ -396,6 +396,7 @@ def add_group_order_item(
 ):
     return group_orders.add_group_item(
         db,
+        user=user,
         code=code,
         member_name=req.member_name,
         member_diet=req.member_diet,
@@ -403,6 +404,11 @@ def add_group_order_item(
         dish_id=req.dish_id,
         quantity=req.quantity,
     )
+
+
+@app.get("/api/insights")
+def insights_summary(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return observability.get_insights_summary(db, user)
 
 
 # Mount authenticated Streamable HTTP MCP server at /mcp

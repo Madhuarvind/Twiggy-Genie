@@ -270,3 +270,13 @@ def test_smart_match_shield_and_group_order(client: TestClient):
     assert added.status_code == 200
     assert len(added.json()["member_splits"]) == 1
     assert added.json()["member_splits"][0]["member_name"] == "Riya"
+
+
+def test_insights_endpoint(client: TestClient):
+    token = _get_eval_token(client, diet="veg", city="Bengaluru")
+    r = client.get("/api/insights", headers={"Authorization": f"Bearer {token}"})
+    assert r.status_code == 200
+    body = r.json()
+    assert "total_tool_executions" in body
+    assert "total_guardrail_blocks" in body
+    assert "recent_events" in body

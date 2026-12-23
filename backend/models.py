@@ -121,3 +121,49 @@ class Order(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
     user: Mapped["User"] = relationship(back_populates="orders")
+
+
+
+class GroupOrder(Base):
+    __tablename__ = "group_orders"
+
+    code: Mapped[str] = mapped_column(String(32), primary_key=True)
+    host_user_id: Mapped[str] = mapped_column(String(64), ForeignKey("users.id"), index=True)
+    host_name: Mapped[str] = mapped_column(String(120))
+    restaurant_id: Mapped[str] = mapped_column(String(16), ForeignKey("restaurants.id"))
+    restaurant_name: Mapped[str] = mapped_column(String(160))
+    city: Mapped[str] = mapped_column(String(64))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    items: Mapped[list["GroupOrderItem"]] = relationship(back_populates="group_order", cascade="all, delete-orphan")
+
+
+class GroupOrderItem(Base):
+    __tablename__ = "group_orders_items"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    group_code: Mapped[str] = mapped_column(String(32), ForeignKey("group_orders.code"), index=True)
+    added_by_user_id: Mapped[str] = mapped_column(String(64), ForeignKey("users.id"))
+    member_name: Mapped[str] = mapped_column(String(80))
+    member_diet: Mapped[str] = mapped_column(String(32))
+    dish_id: Mapped[str] = mapped_column(String(16), ForeignKey("dishes.id"))
+    dish_name: Mapped[str] = mapped_column(String(180))
+    unit_price: Mapped[int] = mapped_column(Integer)
+    quantity: Mapped[int] = mapped_column(Integer, default=1)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    group_order: Mapped["GroupOrder"] = relationship(back_populates="items")
+
+
+class AuditEvent(Base):
+    __tablename__ = "audit_events"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    event_type: Mapped[str] = mapped_column(String(48), index=True)  # tool_call, guardrail_block, order_placed
+    name: Mapped[str] = mapped_column(String(80))
+    status: Mapped[str] = mapped_column(String(32))  # ok, blocked, error
+    duration_ms: Mapped[float] = mapped_column(Float, default=0.0)
+    detail: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)

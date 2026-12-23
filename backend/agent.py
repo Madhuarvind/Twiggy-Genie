@@ -9,7 +9,7 @@ from google import genai
 from google.genai import types
 from sqlalchemy.orm import Session
 
-from backend import commerce
+from backend import commerce, observability
 from backend.config import get_settings
 from backend.guardrails import parse_allergens
 from backend.mcp_server import (
@@ -167,13 +167,20 @@ def _build_system_prompt(db: Session, user: User) -> str:
     )
 
 
-def _execute_mcp_tool(user_id: str, name: str, args: dict[str, Any]) -> dict[str, Any]:
+def _execute_mcp_tool(db: Session, user_id: str, name: str, args: dict[str, Any]) -> dict[str, Any]:
     fn = _MCP_TOOL_MAP.get(name)
     if not fn:
         return {"error": f"Unknown tool: {name}"}
     ctx_token = current_mcp_user_id.set(user_id)
     try:
-        return fn(**(args or {}))
+        t0 = time.perf_counter()
+        res = fn(**(args or {}))
+        dur = (time.perf_counter() - t0) * 1000
+        err = str(res.get("error", "")) if isinstance(res, dict) else ""
+        etype = "guardrail_block" if (err and any(k in err.lower() for k in ("guardrail", "blocked", "closed", "confirm", "2000", "2,000"))) else "tool_call"
+        estatus = "blocked" if etype == "guardrail_block" else ("error" if err else "ok")
+        observability.record_audit_event(db, user_id=user_id, event_type=etype, name=name, status=estatus, duration_ms=dur, detail=err)
+        return res
     except Exception as exc:
         return {"error": str(exc)}
     finally:
@@ -278,7 +285,7 @@ async def run_agent_stream(
             ):
                 result = {"error": "Show a fresh order preview and wait for explicit confirmation in a separate user message."}
             else:
-                result = _execute_mcp_tool(user.id, t_name, t_args)
+                result = _execute_mcp_tool(db, user.id, t_name, t_args)
             if t_name == "preview_order" and "confirmation_id" in result:
                 previewed_this_turn = True
             if t_name == "add_to_cart" and "error" not in result:

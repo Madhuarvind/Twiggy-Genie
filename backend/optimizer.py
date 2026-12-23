@@ -82,13 +82,19 @@ def rank_meals(
         value_score = min(1.0, max(0.0, 1.0 - (d.price / max(1, target_budget)) * 0.7))
 
         if mode_norm == "fastest":
-            total_score = 0.55 * speed_score + 0.25 * rating_score + 0.10 * rest_score + 0.10 * value_score
+            weights = {"speed": 0.55, "rating": 0.25, "restaurant": 0.10, "value": 0.10}
         elif mode_norm == "best_value":
-            total_score = 0.50 * value_score + 0.30 * rating_score + 0.10 * rest_score + 0.10 * speed_score
+            weights = {"value": 0.50, "rating": 0.30, "restaurant": 0.10, "speed": 0.10}
         else:  # balanced
-            total_score = 0.35 * rating_score + 0.25 * speed_score + 0.25 * value_score + 0.15 * rest_score
+            weights = {"rating": 0.35, "speed": 0.25, "value": 0.25, "restaurant": 0.15}
 
-        pct = max(50, min(99, round(50 + total_score * 49)))
+        total_score = (
+            weights["rating"] * rating_score
+            + weights["speed"] * speed_score
+            + weights["value"] * value_score
+            + weights["restaurant"] * rest_score
+        )
+        ranking_score = max(0, min(100, round(total_score * 100)))
         candidates.append(
             {
                 "dish_id": d.id,
@@ -103,13 +109,15 @@ def rank_meals(
                 "veg_type": d.veg_type,
                 "jain_friendly": d.jain_friendly,
                 "spice_level": d.spice_level,
-                "score_pct": pct,
+                "score_pct": ranking_score,
+                "score_label": f"{ranking_score}/100",
                 "evidence": {
+                    "weights": weights,
                     "rating_factor": round(rating_score, 2),
                     "speed_factor": round(speed_score, 2),
                     "value_factor": round(value_score, 2),
                     "reason": (
-                        f"Ranked #{0} in {mode_norm.replace('_', ' ')} mode: "
+                        f"Ranked #{0} ({mode_norm.replace('_', ' ')}): "
                         f"₹{d.price}/{target_budget} budget, {eta} min ETA, ★{d.rating}"
                     ),
                 },
