@@ -1,3 +1,4 @@
+import { foodPhotos, photoCreditUrl } from './foodPhotography';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Sparkles,
@@ -346,7 +347,7 @@ export default function App() {
         <nav className="genie-nav">
           {[
             { id: 'chat', label: 'Genie AI', icon: MessageSquare },
-            { id: 'match', label: 'Smart Match', icon: SlidersHorizontal },
+            { id: 'match', label: 'Discover', icon: SlidersHorizontal },
             { id: 'group', label: 'Group Order', icon: Users },
             { id: 'mcp', label: 'MCP Playground', icon: Terminal },
           ].map((t) => {
@@ -440,7 +441,7 @@ export default function App() {
 
         {/* Center: Tabbed Workspace */}
         <main className="genie-main">
-          {activeTab === "match" && <section className="genie-hero"><div className="genie-hero-copy"><span className="genie-eyebrow">YOUR AI FOOD CONCIERGE</span><h1>Good food.<br />Better moods.</h1><p>Discover delicious picks matched to your taste, budget and dietary needs.</p><button type="button" onClick={() => setActiveTab("chat")}>Ask Genie <Sparkles size={16} /></button></div><div className="genie-hero-art" aria-hidden="true"><span>🍛</span><span>🥗</span><span>🍜</span></div></section>}
+          {activeTab === "match" && <section className="genie-hero"><div className="genie-hero-copy"><span className="genie-eyebrow">YOUR AI FOOD CONCIERGE</span><h1>Good food.<br />Better moods.</h1><p>Discover delicious picks matched to your taste, budget and dietary needs.</p><button type="button" onClick={() => setActiveTab("chat")}>Ask Genie <Sparkles size={16} /></button></div><div className="genie-hero-art">{[foodPhotos.north, foodPhotos.rice, foodPhotos.south].map(photo => <a key={photo.file} href={photoCreditUrl(photo.file)} target="_blank" rel="noreferrer" title={`${photo.credit} · ${photo.license}`}><img src={photo.url} alt="Illustrative cuisine photography" onError={e => {e.currentTarget.style.visibility = "hidden";}} /></a>)}</div></section>}
           {activeTab === 'match' && (
             <SmartMatchPanel
               token={token}
