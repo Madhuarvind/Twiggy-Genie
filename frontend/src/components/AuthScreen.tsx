@@ -5,13 +5,14 @@ import type { User } from '../types';
 
 interface Props {
   onSuccess: (token: string, user: User) => void;
+  initialMode?: 'login' | 'signup';
 }
 
 const CITIES = ['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune'];
 const ALLERGENS = ['peanut', 'tree_nut', 'dairy', 'gluten', 'soy', 'egg', 'shellfish'];
 
-export const AuthScreen: React.FC<Props> = ({ onSuccess }) => {
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
+export const AuthScreen: React.FC<Props> = ({ onSuccess, initialMode = 'login' }) => {
+  const [mode, setMode] = useState<'login' | 'signup'>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
