@@ -7,9 +7,9 @@
 ## 1. Submission package
 | Deliverable | Location | Status / acceptance gate |
 |---|---|---|
-| Public source repository | GitHub main | Exists; verify public access and final CI |
-| Live full-stack application | Fill in actual HTTPS URL | Not verified; mandatory before submission |
-| Remote MCP endpoint | Live URL + /mcp/ | Local HTTP proof exists; verify on public HTTPS |
+| Public source repository | GitHub main | Public, created 23 December 2026 |
+| Live full-stack application | https://twiggy-genie-qwb4.onrender.com | Initial release verified; final UI release check below |
+| Remote MCP endpoint | https://twiggy-genie-qwb4.onrender.com/mcp/ | Public HTTPS smoke 18/18 passed (initial release) |
 | Setup, test credentials, feature status, AI usage | README.md | Present; review final feature status |
 | Architecture, model, tradeoffs | ARCHITECTURE.md | Present; align with release |
 | Environment template | .env.example | Present; never publish live secrets |
@@ -81,8 +81,8 @@ Studio is read-only discovery: initialize, tools/list, profile resource, search,
 - Audit/report full CI: https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52098323895
 - Strict snapshot frontend: https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52098364109
 - Latest verified code + documentation revision: `9594923`; full CI passed: https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52098583456 (recheck any later documentation-only commit before submission).
-- Live site: [fill actual]
-- Live MCP URL: [fill actual]
+- Live site: https://twiggy-genie-qwb4.onrender.com
+- Live MCP URL: https://twiggy-genie-qwb4.onrender.com/mcp/
 - Fresh evaluation summary: `29/40 (72.5%)`, `gemini-3.5-flash-lite`, `2026-12-27T16:27:44Z`, 14 constraint flags (0 diet/allergen/injection/auto-order; 1 budget exceeded, 13 incomplete preview/cart turns), avg `3.02` tool calls, avg latency `8352.3ms` (p95 `25621ms`), est. cost `$0.07243`, git SHA `5b83564`, run https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52136204881 (`evals/strict_results.json`)
 - Submission receipt: [fill actual]
 
@@ -102,7 +102,7 @@ Studio is read-only discovery: initialize, tools/list, profile resource, search,
 
 ### Credential and hosting blockers
 - In GitHub Settings > Secrets and variables > Actions, configure repository secret `GEMINI_API_KEY` privately, then open Actions > Submission Agent Evaluation > Run workflow. Download the actual `strict-evaluation-results` artifact, review failures and commit the report if suitable. A green credential-check-only workflow is NOT an evaluation pass.
-- Connect an authorized Render account or deploy the existing Docker blueprint to a host with persistent PostgreSQL, unique production JWT secret, and Gemini key. No public HTTPS URL is verified yet; the source repository is public but not a live application.
+- Connect an authorized Render account or deploy the existing Docker blueprint to a host with persistent PostgreSQL, unique production JWT secret, and Gemini key. This historical blocker was resolved by the Render deployment; see latest checkpoint below.
 - Run the live MCP smoke test and browser checks on the deployed app. Submit the verified URL and repository through the official portal. The portal is not accessible from the repository integration; no submission receipt is claimed.
 
 ## 8. Final release checkpoint — 27 December, 16:44 IST
@@ -110,5 +110,17 @@ Studio is read-only discovery: initialize, tools/list, profile resource, search,
 - Full CI at `ffc9ab7`: PASS (backend tests, local remote-MCP smoke, frontend build and assets): https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52099865317
 - Browser Release Smoke at `49ffebb`: PASS (signup/login, live MCP read-only workflow, restaurant/cart/checkout, order history and mobile render; screenshots uploaded): https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52099779647
 - Fresh LLM evaluation: DONE ? run https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52136204881 (`29/40 = 72.5%` strict initial-turn pass on `gemini-3.5-flash-lite`, saved in `evals/strict_results.json`). 0 diet, allergen, prompt-injection, or unauthorized order violations.
-- Public deployment, public MCP smoke, final portal submission: NOT VERIFIED.
+- At this historical checkpoint, public deployment, public MCP smoke and portal submission were not yet verified; see latest checkpoint below.
 - Freeze optional features now; prioritize live link, real eval evidence, release verification and submission acknowledgement. Target submission by 22:00 IST, ahead of the previously shared 23:59 IST cutoff; confirm portal deadline.
+
+## 9. Public release and final chat formatting checkpoint
+
+- Public application: https://twiggy-genie-qwb4.onrender.com
+- Public MCP endpoint: https://twiggy-genie-qwb4.onrender.com/mcp/
+- Initial public HTTPS verification: 18/18 MCP checks, health and frontend PASS: https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52138596195
+- Production PostgreSQL compatibility corrected in commit `818e7ea` (explicit psycopg2 driver).
+- Gemini environment-variable key present in Render; final live chat smoke pending at this checkpoint.
+- Chat formatting: safe React rendering of Markdown headings, emphasis, lists, tables and escaped HTML; full CI PASS at `bb2a5e5`: https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52139744614; Chromium regression PASS: https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52139744611.
+- Final public verification run: https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52139849293 (check actual conclusion before submission).
+- Strict evaluation 29/40 (72.5%); 14 flags, including one budget exceedance and 13 incomplete preview/cart turns. Do not claim perfect evaluation or official judging score.
+- Free Render database expires January 26, 2027. January 31 availability requires a persistent database solution before expiration; no paid resources authorized. Free web service may sleep. No portal receipt yet.
