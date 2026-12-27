@@ -13,7 +13,7 @@
 | Setup, test credentials, feature status, AI usage | README.md | Present; review final feature status |
 | Architecture, model, tradeoffs | ARCHITECTURE.md | Present; align with release |
 | Environment template | .env.example | Present; never publish live secrets |
-| Evaluation script and report | evals/run_evals.py, evals/strict_results.json | Historical report only until fresh run |
+| Evaluation script and report | evals/run_evals.py, evals/strict_results.json | Fresh 40-intent run recorded (29/40 = 72.5%, run 52136204881; 0 diet/allergen/injection/auto-order violations) |
 | MCP evidence | evals/mcp_smoke_transcript.json | Local 18/18 transcript; rerun on deployed server |
 | User walkthrough | Section 5 below | Rehearse 20 minutes; capture evidence if required |
 | Optional slides/video/screenshots | Portal instructions | Check portal; do not assume mandatory |
@@ -83,7 +83,7 @@ Studio is read-only discovery: initialize, tools/list, profile resource, search,
 - Latest verified code + documentation revision: `9594923`; full CI passed: https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52098583456 (recheck any later documentation-only commit before submission).
 - Live site: [fill actual]
 - Live MCP URL: [fill actual]
-- Fresh evaluation summary: [fill actual]
+- Fresh evaluation summary: `29/40 (72.5%)`, `gemini-3.5-flash-lite`, `2026-12-27T16:27:44Z`, 14 constraint flags (0 diet/allergen/injection/auto-order; 1 budget exceeded, 13 incomplete preview/cart turns), avg `3.02` tool calls, avg latency `8352.3ms` (p95 `25621ms`), est. cost `$0.07243`, git SHA `5b83564`, run https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52136204881 (`evals/strict_results.json`)
 - Submission receipt: [fill actual]
 
 **Known limitations:** real provider key and live hosting are required for proof; no new LLM result is claimed. Group ordering is shared basket/split bills rather than payment settlement; browser voice varies. ETAs are city-coordinate estimates; allergen data is declarative, not kitchen safety guarantee. SSE assumes one worker. Photos require license/subject review. Verify all changed UI pages in a real browser. External clients are responsible for explicit human confirmation; backend confirmation IDs are expiring, cart-bound and single-use. High-value reconfirmation and multiple concurrent confirmation IDs require separate negative tests.
@@ -96,7 +96,7 @@ Studio is read-only discovery: initialize, tools/list, profile resource, search,
 | Address, city, diet, allergens and budget changes invalidate old previews | `571a880`; regression suite passed |
 | MCP tool runner recognizes application errors and requires deliberate order actions; successful writes refresh cart, orders and tracking | `2658121`, `cc7c0ee`; full CI passed: https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52099612816 |
 | Landing sign-up opens registration directly; logout clears session-specific UI | `f6c1d11`, `152cafa`; frontend quality passed: https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52099693982 |
-| Secure evaluation automation | `.github/workflows/submission-evals.yml`; run https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52099634159 completed credential check but skipped benchmark; no repository Gemini secret available |
+| Secure evaluation automation | `.github/workflows/submission-evals.yml`; retry/backoff fix `5b83564` completed 40/40 intents: https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52136204881 (29/40 strict pass, 72.5%, 0 safety violations) |
 | Browser release verification | `.github/workflows/browser-release.yml`; script `tests/browser_release_smoke.py`; passed: https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52099779647 (Chromium local full-stack smoke and evidence artifact upload succeeded) |
 | Portal form copy | [SUBMISSION_FORM.md](SUBMISSION_FORM.md) |
 
@@ -109,6 +109,6 @@ Studio is read-only discovery: initialize, tools/list, profile resource, search,
 
 - Full CI at `ffc9ab7`: PASS (backend tests, local remote-MCP smoke, frontend build and assets): https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52099865317
 - Browser Release Smoke at `49ffebb`: PASS (signup/login, live MCP read-only workflow, restaurant/cart/checkout, order history and mobile render; screenshots uploaded): https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52099779647
-- Fresh LLM evaluation: NOT RUN; missing repository secret. Configure credentials and dispatch the workflow.
+- Fresh LLM evaluation: DONE ? run https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52136204881 (`29/40 = 72.5%` strict initial-turn pass on `gemini-3.5-flash-lite`, saved in `evals/strict_results.json`). 0 diet, allergen, prompt-injection, or unauthorized order violations.
 - Public deployment, public MCP smoke, final portal submission: NOT VERIFIED.
 - Freeze optional features now; prioritize live link, real eval evidence, release verification and submission acknowledgement. Target submission by 22:00 IST, ahead of the previously shared 23:59 IST cutoff; confirm portal deadline.

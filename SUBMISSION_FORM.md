@@ -34,10 +34,10 @@ Traditional food-delivery applications require customers to navigate a dedicated
 - Historical local MCP proof: https://github.com/Madhuarvind/Twiggy-Genie/blob/main/evals/mcp_smoke_transcript.json
 - Live application: [REQUIRED: insert verified HTTPS URL]
 - Live MCP endpoint: [REQUIRED: insert verified HTTPS URL + /mcp/]
-- Fresh evaluation report: [insert genuine report URL after execution]
+- Fresh evaluation report: https://github.com/Madhuarvind/Twiggy-Genie/blob/main/evals/strict_results.json (run https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52136204881 ? 29/40 strict pass, 72.5%, 0 diet/allergen/injection/auto-order violations)
 
 ## Verification and limitations
-Local external Streamable HTTP smoke transcript records 18/18 successful checks, including all eight tools, authentication, confirmation replay blocking and cross-user order isolation. Latest checkout regression CI passed including distinct-confirmation concurrency and profile-change invalidation. See SUBMISSION.md for exact run links. Do not label the historical 25-intent snapshot as a fresh score. The new 40-intent workflow skipped execution because a Gemini repository secret was not available. Hosting and external-client testing against the deployed URL must be completed.
+Local external Streamable HTTP smoke transcript records 18/18 successful checks, including all eight tools, authentication, confirmation replay blocking and cross-user order isolation. Latest checkout regression CI passed including distinct-confirmation concurrency and profile-change invalidation. See SUBMISSION.md for exact run links. Do not label the historical 25-intent snapshot as a fresh score. The fresh 40-intent strict initial-turn benchmark executed on GitHub Actions (run 52136204881, `gemini-3.5-flash-lite`, `2026-12-27`): 29/40 passed (72.5%), 14 total constraint flags (0 diet, allergen, injection, or unauthorized-order violations; 1 budget exceeded, 13 incomplete preview/cart turns), avg 3.02 tool calls, avg latency 8352.3ms, p95 25621ms, est. cost $0.07243. Hosting and external-client testing against the deployed URL must be completed.
 
 Delivery and commerce are simulated from the supplied dataset; no real payments or delivery are performed. Allergen screening depends on declared dataset metadata and is not a cross-contamination guarantee. Browser voice support varies. ETAs use simulated prep and travel calculations. Current group experience supports shared basket and split totals, not payment settlement. No official judging score is claimed.
 
