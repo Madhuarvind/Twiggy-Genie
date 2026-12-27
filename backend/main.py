@@ -29,7 +29,7 @@ from backend.commerce import CommerceError
 from backend.database import Base, SessionLocal, engine, get_db
 from backend.guardrails import get_city_coords, normalize_allergen, normalize_diet, parse_allergens
 from backend.mcp_server import create_mcp_asgi_app
-from backend.models import User
+from backend.models import Cart, User
 from backend.schemas import (
     AddComboRequest,
     AddGroupItemRequest,
@@ -174,6 +174,11 @@ def update_profile(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    # Any delivery or safety-profile change invalidates outstanding previews.
+    if any(value is not None for value in (req.city, req.address, req.diet, req.allergens, req.default_budget)):
+        db.query(Cart).filter(Cart.user_id == user.id).update(
+            {Cart.version: Cart.version + 1}, synchronize_session=False
+        )
     if req.name is not None:
         user.name = req.name.strip()
     if req.city is not None:
