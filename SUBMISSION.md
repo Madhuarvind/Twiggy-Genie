@@ -87,3 +87,20 @@ Studio is read-only discovery: initialize, tools/list, profile resource, search,
 - Submission receipt: [fill actual]
 
 **Known limitations:** real provider key and live hosting are required for proof; no new LLM result is claimed. Group ordering is shared basket/split bills rather than payment settlement; browser voice varies. ETAs are city-coordinate estimates; allergen data is declarative, not kitchen safety guarantee. SSE assumes one worker. Photos require license/subject review. Verify all changed UI pages in a real browser. External clients are responsible for explicit human confirmation; backend confirmation IDs are expiring, cart-bound and single-use. High-value reconfirmation and multiple concurrent confirmation IDs require separate negative tests.
+
+## 7. Final optimization and release automation
+
+| Change | Evidence |
+|---|---|
+| Checkout claims cart version atomically, so distinct valid preview IDs cannot double-order | `6b615ff`; regression `ae22e69` passed full CI: https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52099566047 |
+| Address, city, diet, allergens and budget changes invalidate old previews | `571a880`; regression suite passed |
+| MCP tool runner recognizes application errors and requires deliberate order actions; successful writes refresh cart, orders and tracking | `2658121`, `cc7c0ee`; full CI passed: https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52099612816 |
+| Landing sign-up opens registration directly; logout clears session-specific UI | `f6c1d11`, `152cafa`; frontend quality passed: https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52099693982 |
+| Secure evaluation automation | `.github/workflows/submission-evals.yml`; run https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52099634159 completed credential check but skipped benchmark; no repository Gemini secret available |
+| Browser release verification | `.github/workflows/browser-release.yml`; script `tests/browser_release_smoke.py`; check run https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52099779647 for final result and screenshots |
+| Portal form copy | [SUBMISSION_FORM.md](SUBMISSION_FORM.md) |
+
+### Credential and hosting blockers
+- In GitHub Settings > Secrets and variables > Actions, configure repository secret `GEMINI_API_KEY` privately, then open Actions > Submission Agent Evaluation > Run workflow. Download the actual `strict-evaluation-results` artifact, review failures and commit the report if suitable. A green credential-check-only workflow is NOT an evaluation pass.
+- Connect an authorized Render account or deploy the existing Docker blueprint to a host with persistent PostgreSQL, unique production JWT secret, and Gemini key. No public HTTPS URL is verified yet; the source repository is public but not a live application.
+- Run the live MCP smoke test and browser checks on the deployed app. Submit the verified URL and repository through the official portal. The portal is not accessible from the repository integration; no submission receipt is claimed.
