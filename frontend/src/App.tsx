@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { api, intelligenceApi } from './api';
 import { AuthScreen } from './components/AuthScreen';
+import { ChatMessageContent } from './components/ChatMessageContent';
 import { CartRecoveryCard } from './components/CartRecoveryCard';
 import { GroupOrderPanel } from './components/GroupOrderPanel';
 import { OrdersPage } from './components/OrdersPage';
@@ -529,13 +530,13 @@ export default function App() {
                 {messages.map((m) => (
                   <div key={m.id} className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}>
                     <div
-                      className={`max-w-[88%] rounded-2xl px-4 py-2.5 text-sm whitespace-pre-wrap leading-relaxed ${
+                      className={`max-w-[94%] min-w-0 rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                         m.role === 'user'
-                          ? 'bg-[#FC8019] text-white rounded-br-sm shadow-sm'
-                          : 'bg-stone-100 text-[#111827] rounded-bl-sm'
+                          ? 'bg-[#FC8019] text-white rounded-br-sm shadow-sm whitespace-pre-wrap break-words'
+                          : 'bg-white border border-stone-200 text-[#111827] rounded-bl-sm shadow-sm'
                       }`}
                     >
-                      {m.content || (sending ? 'Thinking...' : '')}
+                      {m.role === 'assistant' && m.content ? <ChatMessageContent content={m.content} /> : m.content || (sending ? 'Thinking...' : '')}
                     </div>
 
                     {m.toolTraces && m.toolTraces.length > 0 && (
