@@ -18,6 +18,7 @@ from backend.models import Dish, Restaurant, User
 _GUARDRAIL_KEYWORDS = ("guardrail", "blocked", "closed", "confirm", "2000", "2,000")
 
 current_mcp_user_id: contextvars.ContextVar[str | None] = contextvars.ContextVar("current_mcp_user_id", default=None)
+current_mcp_external: contextvars.ContextVar[bool] = contextvars.ContextVar("current_mcp_external", default=False)
 
 mcp = MCPServer(
     name="Twiggy Genie MCP",
@@ -62,7 +63,7 @@ def _run_observed_tool(tool_name: str, fn: Callable[[Any, User], dict[str, Any]]
                 db,
                 user_id=user_id,
                 event_type=etype,
-                name=f"mcp:{tool_name}",
+                name=f"mcp:{tool_name}" if current_mcp_external.get() else tool_name,
                 status=estatus,
                 duration_ms=dur,
                 detail=exc.message,
@@ -78,7 +79,7 @@ def _run_observed_tool(tool_name: str, fn: Callable[[Any, User], dict[str, Any]]
             db,
             user_id=user_id,
             event_type=etype,
-            name=f"mcp:{tool_name}",
+            name=f"mcp:{tool_name}" if current_mcp_external.get() else tool_name,
             status=estatus,
             duration_ms=dur,
             detail=err,
@@ -374,9 +375,11 @@ class AuthenticatedMCPApp:
             new_scope["path"] = "/"
 
         token_ctx = current_mcp_user_id.set(user_id)
+        source_ctx = current_mcp_external.set(True)
         try:
             await self.inner_app(new_scope, receive, send)
         finally:
+            current_mcp_external.reset(source_ctx)
             current_mcp_user_id.reset(token_ctx)
 
 
