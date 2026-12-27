@@ -3,11 +3,13 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from backend.models import AuditEvent, User
 
 EVAL_RESULTS_PATH = Path(__file__).resolve().parent.parent / "evals" / "latest_results.json"
+STRICT_RESULTS_PATH = EVAL_RESULTS_PATH.with_name("strict_results.json")
 
 
 def record_audit_event(
@@ -38,40 +40,33 @@ def record_audit_event(
 
 
 def get_insights_summary(db: Session, user: User) -> dict[str, Any]:
-    events = (
-        db.query(AuditEvent)
-        .filter((AuditEvent.user_id == user.id) | (AuditEvent.user_id.is_(None)))
-        .order_by(AuditEvent.created_at.desc())
-        .limit(40)
-        .all()
-    )
-
-    tool_events = [e for e in events if e.event_type == "tool_call"]
-    guardrail_blocks = [e for e in events if e.event_type == "guardrail_block"]
-    avg_tool_ms = (
-        round(sum(e.duration_ms for e in tool_events) / len(tool_events), 1)
-        if tool_events
-        else 0.0
-    )
+    # User-specific lifetime counts; recent events are a separate bounded view.
+    scoped = db.query(AuditEvent).filter(AuditEvent.user_id == user.id)
+    events = scoped.order_by(AuditEvent.created_at.desc()).limit(20).all()
+    tool_count = scoped.filter(AuditEvent.event_type == "tool_call").count()
+    block_count = scoped.filter(AuditEvent.event_type == "guardrail_block").count()
+    avg_tool_ms = db.query(func.avg(AuditEvent.duration_ms)).filter(
+        AuditEvent.user_id == user.id, AuditEvent.event_type == "tool_call"
+    ).scalar() or 0.0
 
     eval_summary = None
-    if EVAL_RESULTS_PATH.exists():
+    for path, source in ((STRICT_RESULTS_PATH, "strict_snapshot"), (EVAL_RESULTS_PATH, "historical_snapshot")):
+        if not path.is_file():
+            continue
         try:
-            raw = json.loads(EVAL_RESULTS_PATH.read_text(encoding="utf-8"))
-            mtime = EVAL_RESULTS_PATH.stat().st_mtime
-            from datetime import datetime, timezone
-            eval_summary = {
-                **{k: v for k, v in raw.items() if k != "results"},
-                "source": "historical_snapshot",
-                "recorded_at": datetime.fromtimestamp(mtime, tz=timezone.utc).isoformat(),
-            }
-        except Exception:
-            eval_summary = None
+            raw = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(raw, dict) or not isinstance(raw.get("results"), list):
+                continue
+            # A filesystem modification time is not the date an evaluation ran.
+            eval_summary = {**raw, "source": source, "recorded_at": raw.get("recorded_at")}
+            break
+        except (ValueError, OSError):
+            continue
 
     return {
-        "total_tool_executions": len(tool_events),
-        "total_guardrail_blocks": len(guardrail_blocks),
-        "avg_tool_latency_ms": avg_tool_ms,
+        "total_tool_executions": tool_count,
+        "total_guardrail_blocks": block_count,
+        "avg_tool_latency_ms": round(avg_tool_ms, 1),
         "recent_events": [
             {
                 "id": e.id,
