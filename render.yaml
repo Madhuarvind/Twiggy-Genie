@@ -5,6 +5,10 @@ services:
     plan: free
     healthCheckPath: /health
     envVars:
+      - key: APP_ENV
+        value: production
+      - key: ALLOWED_ORIGINS
+        value: ""
       - key: DATABASE_URL
         sync: false
       - key: JWT_SECRET
