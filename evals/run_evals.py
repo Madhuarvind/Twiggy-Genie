@@ -11,6 +11,7 @@ import os
 import sys
 import uuid
 from pathlib import Path
+from datetime import datetime, timezone
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -202,6 +203,9 @@ async def main() -> int:
     est_cost_usd = round((total_in_tokens * 0.15 + total_out_tokens * 0.60) / 1_000_000, 5)
 
     summary = {
+        "recorded_at": datetime.now(timezone.utc).isoformat(),
+        "model": settings.gemini_model,
+        "evaluation_mode": "strict_initial_turn",
         "total_intents": len(intents),
         "passed": passed_count,
         "task_success_rate_pct": round(100.0 * passed_count / len(intents), 1) if intents else 0.0,
