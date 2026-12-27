@@ -499,7 +499,7 @@ export default function App() {
           {activeTab !== "match" && <div className="genie-page-heading"><span className="genie-eyebrow">TWIGGY GENIE / {PAGE_META[activeTab].eyebrow}</span><h1>{PAGE_META[activeTab].title}</h1><p>{PAGE_META[activeTab].description}</p></div>}
           {activeTab === 'group' && <GroupOrderPanel token={token} city={user.city} />}
 
-          {activeTab === 'mcp' && <McpPlayground token={token} />}
+          {activeTab === 'mcp' && <McpPlayground token={token} onCommerceChanged={() => { setPreview(null); void api.getCart(token).then(setCart).catch(() => {}); void api.getOrders(token).then(result => { setOrders(result.orders); result.orders.filter(o => !['DELIVERED', 'CANCELLED'].includes(o.status)).forEach(o => subscribeOrderStream(o.order_id, token)); }).catch(() => {}); void refreshShield(token); }} />}
           {activeTab === 'orders' && <OrdersPage token={token} orders={orders} onOrdersChange={setOrders} onCartUpdated={(c) => { setCart(c); setPreview(null); refreshShield(token); }} />}
           {activeTab === 'insights' && <InsightsPanel token={token} />}
           {activeTab === 'restaurants' && (
