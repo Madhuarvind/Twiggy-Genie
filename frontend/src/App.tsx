@@ -67,7 +67,7 @@ export default function App() {
   const [shield, setShield] = useState<ShieldStatus | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [activeTab, setActiveTab] = useState<TabId>('match');
-  const [showAuth, setShowAuth] = useState(false);
+  const [authMode, setAuthMode] = useState<'login' | 'signup' | null>(null);
   const [demoLoading, setDemoLoading] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -172,6 +172,15 @@ export default function App() {
     setCart(null);
     setShield(null);
     setOrders([]);
+    setPreview(null);
+    setHighValueAck(false);
+    setCartError('');
+    setMessages(prev => prev.filter(m => m.id === 'welcome'));
+    setInput('');
+    setExpandedTools({});
+    setMetrics({ toolCalls: 0, lastLatencyMs: 0, tokens: 0 });
+    setActiveTab('match');
+    setAuthMode(null);
   };
 
   const sendMessage = async (textOverride?: string) => {
@@ -342,7 +351,7 @@ export default function App() {
   };
 
   if (!token || !user) {
-    return showAuth ? <AuthScreen onSuccess={handleAuthSuccess} /> : <LandingPage demoLoading={demoLoading} onGetStarted={() => setShowAuth(true)} onDemoLogin={async () => { setDemoLoading(true); try { const res = await api.login('demo@twiggy.in', 'twiggy123'); handleAuthSuccess(res.token, res.user); } finally { setDemoLoading(false); } }} />;
+    return authMode ? <AuthScreen initialMode={authMode} onSuccess={handleAuthSuccess} /> : <LandingPage demoLoading={demoLoading} onGetStarted={setAuthMode} onDemoLogin={async () => { setDemoLoading(true); try { const res = await api.login('demo@twiggy.in', 'twiggy123'); handleAuthSuccess(res.token, res.user); } finally { setDemoLoading(false); } }} />;
   }
 
   return (
