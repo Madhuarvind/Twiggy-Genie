@@ -52,8 +52,9 @@ def main():
             add.click()
             page.get_by_role("button", name="Preview Order", exact=True).click()
             expect(page.get_by_text(re.compile("Confirm Order \\(conf_"))).to_be_visible()
-            page.get_by_role("button", name=re.compile("Yes, Place Order")).click()
-            expect(page.get_by_role("button", name="Yes, Place Order")).to_have_count(0)
+            with page.expect_response(lambda res: res.request.method == "POST" and res.url.endswith("/api/orders")) as placed:
+                page.get_by_role("button", name=re.compile("Yes, Place Order")).click()
+            assert placed.value.ok, placed.value.text()
             orders_response = page.request.get(f"{BASE}/api/orders", headers=headers)
             assert orders_response.ok and len(orders_response.json()["orders"]) == 1
             nav.get_by_role("button", name="Orders", exact=True).click()
