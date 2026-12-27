@@ -256,6 +256,12 @@ export const McpPlayground: React.FC<{ token: string }> = ({ token }) => {
   const [activeClient, setActiveClient] = useState<ClientTab>('claude');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [transcript, setTranscript] = useState<TranscriptEntry[]>([]);
+  const [studioBusy, setStudioBusy] = useState(false);
+  const [studioError, setStudioError] = useState('');
+  const [studioSteps, setStudioSteps] = useState<Array<{ label: string; ms: number; ok: boolean; result: unknown }>>([]);
+  const [craving, setCraving] = useState('');
+  const [studioBudget, setStudioBudget] = useState(300);
+  const protocolRef = useRef(PROTOCOL_VERSION);
 
   const sessionIdRef = useRef<string | null>(null);
   const initializedRef = useRef<boolean>(false);
@@ -311,7 +317,8 @@ export const McpPlayground: React.FC<{ token: string }> = ({ token }) => {
         Accept: 'application/json, text/event-stream',
         'Content-Type': 'application/json',
       };
-      const sid = explicitSessionId ?? sessionIdRef.current;
+      if (method !== 'initialize') headers['MCP-Protocol-Version'] = protocolRef.current;
+      const sid = explicitSessionId === null ? null : explicitSessionId ?? sessionIdRef.current;
       if (sid) headers['Mcp-Session-Id'] = sid;
 
       const id = rpcCounterRef.current++;
@@ -319,7 +326,7 @@ export const McpPlayground: React.FC<{ token: string }> = ({ token }) => {
       const res = await fetch('/mcp/', {
         method: 'POST',
         headers,
-        body: JSON.stringify({ jsonrpc: '2.0', id, method, params }),
+        body: JSON.stringify({ jsonrpc: '2.0', ...(method.startsWith('notifications/') ? {} : { id }), method, params }),
       });
       const elapsed = Math.round(performance.now() - t0);
       const returnedSessionId = res.headers.get('mcp-session-id');
@@ -345,8 +352,12 @@ export const McpPlayground: React.FC<{ token: string }> = ({ token }) => {
         const out = await postMcp('initialize', params, null);
         const rpcErr =
           out.parsed && typeof out.parsed === 'object' && 'error' in (out.parsed as Record<string, unknown>);
-        const ok = out.status === 200 && !rpcErr;
+        const version = (out.parsed as { result?: { protocolVersion?: string } })?.result?.protocolVersion;
+        const ok = out.status === 200 && !rpcErr && typeof version === 'string';
         if (ok) {
+          protocolRef.current = version;
+          const notice = await postMcp('notifications/initialized', {}, out.sessionId);
+          if (notice.status < 200 || notice.status >= 300) throw new Error(`Initialized notification failed (${notice.status})`);
           initializedRef.current = true;
           const info = (out.parsed as { result?: { serverInfo?: { name?: string } } })?.result?.serverInfo;
           if (mountedRef.current) {
@@ -520,6 +531,7 @@ export const McpPlayground: React.FC<{ token: string }> = ({ token }) => {
       let activeSid = sessionIdRef.current;
       if (!initializedRef.current) {
         const initRes = await runInitialize(true);
+        if (!initRes.ok) throw new Error('MCP initialization failed');
         activeSid = initRes.sessionId;
       }
       const rpcParams = { name: selectedTool, arguments: parsedArgs };
@@ -571,6 +583,60 @@ export const McpPlayground: React.FC<{ token: string }> = ({ token }) => {
       }
     } finally {
       if (mountedRef.current) setRunning(false);
+    }
+  };
+
+  // This studio performs read-only discovery. Ordering still requires the explicit tool runner.
+  const runStudio = async (action: 'resources' | 'profile' | 'catalogue' | 'prompts' | 'safe' | 'combo' | 'workflow') => {
+    if (studioBusy || running || toolsLoading) return;
+    setStudioBusy(true);
+    setStudioError('');
+    setStudioSteps([]);
+    const call = async (label: string, method: string, params: Record<string, unknown> = {}) => {
+      const out = await postMcp(method, params);
+      const rpc = out.parsed as { error?: unknown; result?: Record<string, unknown> } | null;
+      const result = rpc?.result;
+      let payload: unknown = result?.structuredContent ?? result;
+      if (method === 'tools/call' && !result?.structuredContent && Array.isArray(result?.content)) {
+        const entry = result.content.find((part: { type?: string; text?: string }) => part.type === 'text');
+        if (entry?.text) {
+          try { payload = JSON.parse(entry.text); } catch { payload = result; }
+        }
+      }
+      const businessError = payload && typeof payload === 'object' && 'error' in payload;
+      const ok = out.status === 200 && !!result && !rpc?.error && !result.isError && !businessError;
+      appendTranscript({ method, request_params: params, http_status: out.status, latency_ms: out.latency, ok, response: out.parsed });
+      setStudioSteps(prev => [...prev, { label, ms: out.latency, ok, result: scrubSecrets(payload ?? rpc ?? out.formatted, token) }]);
+      if (!ok) throw new Error(label + ' failed. Inspect the response below.');
+      return payload as Record<string, unknown>;
+    };
+    try {
+      if (!initializedRef.current) {
+        const init = await runInitialize(true);
+        if (!init.ok) throw new Error('MCP initialization failed');
+      }
+      if (action === 'resources') await call('Discover resources', 'resources/list');
+      if (action === 'profile') await call('Read my profile', 'resources/read', { uri: 'twiggy://profile' });
+      if (action === 'catalogue') await call('Read catalogue summary', 'resources/read', { uri: 'twiggy://catalogue/summary' });
+      if (action === 'prompts') await call('Discover prompts', 'prompts/list');
+      if (action === 'safe') await call('Safe meal prompt', 'prompts/get', { name: 'order_safe_meal', arguments: { craving: craving.trim() || 'a filling meal', max_budget: String(studioBudget) } });
+      if (action === 'combo') await call('Budget combo prompt', 'prompts/get', { name: 'plan_budget_combo', arguments: { budget: String(studioBudget), max_eta: '30' } });
+      if (action === 'workflow') {
+        await call('01 · Discover tools', 'tools/list');
+        await call('02 · Read dietary context', 'resources/read', { uri: 'twiggy://profile' });
+        const search = await call('03 · Find open restaurants', 'tools/call', { name: 'search_restaurants', arguments: { ...(craving.trim() ? { query: craving.trim() } : {}), max_price: studioBudget, max_eta: 45, open_only: true, limit: 5 } });
+        const restaurants = search.restaurants as Array<{ id: string; name: string }> | undefined;
+        if (!restaurants?.length) {
+          setStudioError('No eligible restaurants found. Try another craving or budget; no cart changes were made.');
+          return;
+        }
+        await call('04 · Inspect filtered menu', 'tools/call', { name: 'get_menu', arguments: { restaurant_id: restaurants[0].id, max_price: studioBudget } });
+        await call('05 · Inspect existing cart', 'tools/call', { name: 'view_cart', arguments: {} });
+      }
+    } catch (e) {
+      setStudioError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setStudioBusy(false);
     }
   };
 
@@ -660,6 +726,47 @@ export const McpPlayground: React.FC<{ token: string }> = ({ token }) => {
               </span>
             </button>
           </div>
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-[#f0e2d3] bg-white p-4 sm:p-5 shadow-sm space-y-4">
+        <div className="flex items-start justify-between flex-wrap gap-3">
+          <div>
+            <span className="text-[10px] font-extrabold tracking-widest uppercase text-[#a44315]">Live protocol lab</span>
+            <h3 className="text-lg font-extrabold text-[#111827] mt-1">MCP Workflow Studio</h3>
+            <p className="text-xs text-[#64748B] mt-1">Discover, read and inspect live MCP context. The guided workflow does not add items or place orders.</p>
+          </div>
+          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">Read-only exploration</span>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="text-xs font-semibold text-[#111827]">Craving
+            <input value={craving} onChange={e => setCraving(e.target.value)} placeholder="e.g. dosa" maxLength={100} className="mt-1 block w-full rounded-xl border border-[#e5d5c5] px-3 py-2 text-sm" />
+          </label>
+          <label className="text-xs font-semibold text-[#111827]">Budget (INR)
+            <input type="number" min={1} max={5000} value={studioBudget} onChange={e => setStudioBudget(Number(e.target.value))} className="mt-1 block w-full rounded-xl border border-[#e5d5c5] px-3 py-2 text-sm" />
+          </label>
+        </div>
+        <div className="grid gap-3 md:grid-cols-2">
+          <div className="rounded-xl border border-[#f0e2d3] bg-[#FFF8F1] p-3 space-y-2">
+            <h4 className="text-sm font-bold">Resources</h4>
+            <div className="flex flex-wrap gap-2">
+              {([['resources','Discover'],['profile','My profile'],['catalogue','Catalogue']] as const).map(([key,label]) => <button key={key} type="button" disabled={studioBusy || running || toolsLoading} onClick={() => void runStudio(key)} className="rounded-lg border border-[#e5d5c5] bg-white px-3 py-2 text-xs font-semibold disabled:opacity-50">{label}</button>)}
+            </div>
+          </div>
+          <div className="rounded-xl border border-[#f0e2d3] bg-[#FFF8F1] p-3 space-y-2">
+            <h4 className="text-sm font-bold">Prompts</h4>
+            <div className="flex flex-wrap gap-2">
+              {([['prompts','Discover'],['safe','Safe meal'],['combo','Budget combo']] as const).map(([key,label]) => <button key={key} type="button" disabled={studioBusy || running || toolsLoading || !Number.isInteger(studioBudget) || studioBudget < 1 || studioBudget > 5000} onClick={() => void runStudio(key)} className="rounded-lg border border-[#e5d5c5] bg-white px-3 py-2 text-xs font-semibold disabled:opacity-50">{label}</button>)}
+            </div>
+          </div>
+        </div>
+        <button type="button" disabled={studioBusy || running || toolsLoading || !Number.isInteger(studioBudget) || studioBudget < 1 || studioBudget > 5000} onClick={() => void runStudio('workflow')} className="rounded-xl bg-[#FC8019] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{studioBusy ? 'Running live requests…' : 'Run guided discovery workflow'}</button>
+        <div aria-live="polite" className="space-y-2">
+          {studioError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-xs text-red-800">{studioError}</p>}
+          {studioSteps.map((step, i) => <details key={i} className="rounded-xl border border-[#f0e2d3] p-3">
+            <summary className="cursor-pointer text-xs font-bold text-[#111827]"><span className={step.ok ? 'text-emerald-700' : 'text-red-700'}>{step.ok ? 'PASS' : 'FAIL'}</span> · {step.label} · {step.ms} ms</summary>
+            <pre className="mt-3 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-[#111827] p-3 text-[11px] text-emerald-200">{JSON.stringify(step.result, null, 2)}</pre>
+          </details>)}
         </div>
       </section>
 
