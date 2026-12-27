@@ -119,8 +119,8 @@ Studio is read-only discovery: initialize, tools/list, profile resource, search,
 - Public MCP endpoint: https://twiggy-genie-qwb4.onrender.com/mcp/
 - Initial public HTTPS verification: 18/18 MCP checks, health and frontend PASS: https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52138596195
 - Production PostgreSQL compatibility corrected in commit `818e7ea` (explicit psycopg2 driver).
-- Gemini environment-variable key present in Render; final live chat smoke pending at this checkpoint.
+- Gemini key present; public HTTPS chat smoke PASS, genuine model output confirmed.
 - Chat formatting: safe React rendering of Markdown headings, emphasis, lists, tables and escaped HTML; full CI PASS at `bb2a5e5`: https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52139744614; Chromium regression PASS: https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52139744611.
-- Final public verification run: https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52139849293 (check actual conclusion before submission).
+- Final public verification run: https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52139849293 (completed successfully: updated renderer bundle, actual Gemini response, health/frontend, all 18 external MCP checks and transcript artifact).
 - Strict evaluation 29/40 (72.5%); 14 flags, including one budget exceedance and 13 incomplete preview/cart turns. Do not claim perfect evaluation or official judging score.
 - Free Render database expires January 26, 2027. January 31 availability requires a persistent database solution before expiration; no paid resources authorized. Free web service may sleep. No portal receipt yet.
