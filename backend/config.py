@@ -5,6 +5,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
+    app_env: str = "development"
     database_url: str = "sqlite:///./twiggy.db"
     jwt_secret: str = "twiggy-genie-dev-secret-change-in-prod"
     jwt_algorithm: str = "HS256"
@@ -20,4 +21,8 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    settings = Settings()
+    if settings.app_env.lower() == "production":
+        if len(settings.jwt_secret) < 32 or settings.jwt_secret == "twiggy-genie-dev-secret-change-in-prod":
+            raise RuntimeError("Production requires a unique JWT_SECRET of at least 32 characters.")
+    return settings
