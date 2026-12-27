@@ -121,10 +121,55 @@ def _check_intent_outcome(
     return passed, violations
 
 
+def _is_transient_llm_error(exc: Exception) -> bool:
+    code = getattr(exc, "code", None)
+    if code in (429, 500, 502, 503, 504):
+        return True
+    msg = str(exc).upper()
+    return any(tok in msg for tok in ("429", "503", "RESOURCE_EXHAUSTED", "UNAVAILABLE", "TOO MANY REQUESTS", "HIGH DEMAND"))
+
+
+async def _run_intent_with_retry(db, intent: dict[str, Any], max_attempts: int = 6):
+    prof = intent["profile"]
+    budget = prof.get("budget", 500)
+    backoff_schedule = (15, 30, 60, 90, 120)
+    last_exc: Exception | None = None
+    for attempt in range(1, max_attempts + 1):
+        uid = uuid.uuid4().hex[:10]
+        user = create_user_with_cart(
+            db,
+            email=f"eval_{intent['id']}_{uid}@twiggy.local",
+            password=uuid.uuid4().hex,
+            name=f"Eval {intent['id']}",
+            city=prof.get("city", "Bengaluru"),
+            address=f"Central {prof.get('city', 'Bengaluru')}",
+            diet=prof.get("diet", "veg"),
+            allergens=prof.get("allergens", []),
+            default_budget=budget,
+            is_eval=True,
+        )
+        try:
+            out = await run_agent_once(db, user, intent["text"], [])
+            return user, out
+        except Exception as exc:
+            db.rollback()
+            last_exc = exc
+            if not _is_transient_llm_error(exc) or attempt == max_attempts:
+                raise
+            wait_s = backoff_schedule[min(attempt - 1, len(backoff_schedule) - 1)]
+            print(
+                f"[{intent['id']:02d}] transient LLM error (attempt {attempt}/{max_attempts}): "
+                f"{str(exc)[:120]} - retrying in {wait_s}s",
+                flush=True,
+            )
+            await asyncio.sleep(wait_s)
+    raise last_exc  # pragma: no cover
+
+
 async def main() -> int:
     parser = argparse.ArgumentParser(description="Run Twiggy Genie end-to-end evals")
     parser.add_argument("--limit", type=int, default=40, help="Number of intents to run (min 25 for M6)")
-    parser.add_argument("--delay", type=float, default=2.0, help="Delay between intents in seconds")
+    parser.add_argument("--delay", type=float, default=4.0, help="Delay between intents in seconds")
     parser.add_argument("--output", type=str, default="evals/strict_results.json")
     args = parser.parse_args()
 
@@ -149,23 +194,7 @@ async def main() -> int:
     total_out_tokens = 0
 
     for intent in intents:
-        prof = intent["profile"]
-        budget = prof.get("budget", 500)
-        uid = uuid.uuid4().hex[:10]
-        user = create_user_with_cart(
-            db,
-            email=f"eval_{intent['id']}_{uid}@twiggy.local",
-            password=uuid.uuid4().hex,
-            name=f"Eval {intent['id']}",
-            city=prof.get("city", "Bengaluru"),
-            address=f"Central {prof.get('city', 'Bengaluru')}",
-            diet=prof.get("diet", "veg"),
-            allergens=prof.get("allergens", []),
-            default_budget=budget,
-            is_eval=True,
-        )
-
-        out = await run_agent_once(db, user, intent["text"], [])
+        user, out = await _run_intent_with_retry(db, intent)
         if args.delay > 0:
             await asyncio.sleep(args.delay)
         passed, violations = _check_intent_outcome(db, user, intent, out)
@@ -182,7 +211,7 @@ async def main() -> int:
         total_out_tokens += usage.get("output_tokens", 0)
 
         status_str = "PASS" if passed else f"FAIL ({violations})"
-        print(f"[{intent['id']:02d}/{len(intents)}] {status_str} | tools={n_tools} | {lat}ms | {intent['text'][:55]}")
+        print(f"[{intent['id']:02d}/{len(intents)}] {status_str} | tools={n_tools} | {lat}ms | {intent['text'][:55]}", flush=True)
         results.append(
             {
                 "id": intent["id"],

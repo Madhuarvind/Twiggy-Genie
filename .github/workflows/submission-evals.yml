@@ -36,7 +36,7 @@ jobs:
         run: pip install -r requirements.txt
       - name: Run 40 official intents
         if: steps.credential.outputs.available == 'true'
-        run: python evals/run_evals.py --limit 40 --delay 2.0 --output evals/strict_results.json
+        run: python evals/run_evals.py --limit 40 --delay 5.0 --output evals/strict_results.json
       - name: Attach result provenance and summarize
         if: steps.credential.outputs.available == 'true'
         run: |
