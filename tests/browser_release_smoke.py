@@ -38,7 +38,7 @@ def main():
             fixture = "## Recommended meals\n\n**Safe options**\n\n- Masala Dosa\n- Idli Sambar\n\n1. Choose a meal\n2. Preview order\n\n| Dish | Price |\n| --- | --- |\n| Dosa | ₹120 |\n\n<script>window.chatUnsafe = true</script>"
             def mock_chat(route):
                 body = "data: " + json.dumps({"type": "text", "delta": fixture}) + "\n\n"
-                body += "data: " + json.dumps({"type": "done", "reply": fixture}) + "\n\n"
+                body += "data: " + json.dumps({"type": "done", "reply": fixture, "latency_ms": 27432, "usage": {"input_tokens": 140900, "output_tokens": 15000}}) + "\n\n"
                 route.fulfill(status=200, content_type="text/event-stream", body=body)
             page.route("**/api/chat", mock_chat)
             page.get_by_placeholder("Ask Genie in English, Hindi, Hinglish, or Tamil...").fill("Show meals")
@@ -54,6 +54,19 @@ def main():
             assert not page.evaluate("Boolean(window.chatUnsafe)")
             page.screenshot(path=str(OUT / "chat-formatting.png"))
             page.unroute("**/api/chat", mock_chat)
+            # Reproduce the narrow desktop sidebar and large live metrics.
+            for width in (1440, 1280, 1120):
+                page.set_viewport_size({"width": width, "height": 900})
+                sidebar = page.locator(".genie-sidebar")
+                expect(sidebar).to_be_visible()
+                expect(sidebar.locator(".genie-sidebar-metrics dd").nth(1)).to_have_text("27.4 s")
+                expect(sidebar.locator(".genie-sidebar-metrics dd").nth(2)).to_have_text("155.9K")
+                for selector in (".genie-header", ".genie-sidebar", ".genie-sidebar-insights", ".genie-sidebar-metrics"):
+                    assert page.locator(selector).evaluate("(el) => el.scrollWidth <= el.clientWidth + 1"), f"{selector} overflows at {width}px"
+                assert sidebar.locator("button").count() >= 7
+            page.screenshot(path=str(OUT / "sidebar-narrow-desktop.png"))
+            page.set_viewport_size({"width": 1440, "height": 900})
+
 
             nav.get_by_role("button", name="MCP Connect", exact=True).click()
             expect(page.get_by_role("heading", name="MCP Workflow Studio")).to_be_visible()
@@ -90,6 +103,13 @@ def main():
             page.locator('input[type="password"]').fill(password)
             page.locator('form button[type="submit"]').click()
             expect(nav).to_be_visible()
+            page.set_viewport_size({"width": 390, "height": 844})
+            for width in (390, 320):
+                page.set_viewport_size({"width": width, "height": 844})
+                assert nav.evaluate("(el) => el.scrollWidth <= el.clientWidth + 1"), f"Mobile navigation overflows at {width}px"
+                assert page.locator(".genie-header").evaluate("(el) => el.scrollWidth <= el.clientWidth + 1"), f"Mobile header overflows at {width}px"
+                for label in ("Genie AI", "Discover", "Restaurants", "Orders", "Group Order", "MCP Connect", "Insights"):
+                    expect(nav.get_by_role("button", name=label, exact=True)).to_be_visible()
             page.set_viewport_size({"width": 390, "height": 844})
             page.screenshot(path=str(OUT / "mobile-discover.png"))
             print("PASS: real browser signup, MCP discovery, restaurant add, preview, order, logout, login, mobile render")
