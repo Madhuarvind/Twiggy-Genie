@@ -24,6 +24,35 @@ jobs:
           curl -fsS --max-time 20 --retry 12 --retry-delay 10 --retry-all-errors "$BASE_URL/health"
           curl -fsS --max-time 30 "$BASE_URL/" -o /tmp/twiggy-index.html
           grep -qi twiggy /tmp/twiggy-index.html
+      - name: Verify deployed chat formatting and Gemini response
+        run: |
+          python - <<'PY'
+          import os, re, time, json
+          from urllib.parse import urljoin
+          import httpx
+          base = os.environ["BASE_URL"]
+          with httpx.Client(timeout=60, follow_redirects=True) as client:
+              for attempt in range(20):
+                  try:
+                      html = client.get(base + "/").raise_for_status().text
+                      scripts = re.findall(r'<script[^>]+src="([^"]+)"', html)
+                      if any("genie-chat-markdown" in client.get(urljoin(base, src)).raise_for_status().text for src in scripts):
+                          print("PASS: deployed JavaScript includes the new chat renderer")
+                          break
+                  except httpx.HTTPError:
+                      pass
+                  time.sleep(10)
+              else:
+                  raise AssertionError("Updated chat renderer not yet available")
+              token = client.post(base + "/api/eval/token", json={"diet":"veg","allergens":["peanut"],"city":"Chennai","budget":300}).raise_for_status().json()["token"]
+              response = client.post(base + "/api/chat", headers={"Authorization":"Bearer " + token}, json={"message":"Say hello and ask what food I prefer. Do not call any tools or order anything.","history":[]}).raise_for_status()
+              events = [json.loads(line[5:].strip()) for line in response.text.splitlines() if line.startswith("data:")]
+              done = next((event for event in reversed(events) if event.get("type") == "done"), None)
+              assert done and done.get("reply"), "No completed chat response"
+              assert done.get("usage", {}).get("output_tokens", 0) > 0, "No actual model output"
+              assert not any(event.get("type") == "order_placed" for event in events), "Unexpected order"
+              print("PASS: real Gemini chat completed on public HTTPS; model output tokens:", done["usage"]["output_tokens"])
+          PY
       - name: Verify eight tools over public HTTPS
         run: python tests/mcp_remote_smoke.py --base-url "$BASE_URL" --output evals/mcp_live_transcript.json
       - uses: actions/upload-artifact@v4
