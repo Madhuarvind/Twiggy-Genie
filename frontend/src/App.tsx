@@ -359,15 +359,15 @@ export default function App() {
     <div className={`genie-shell page-${activeTab}`}>
       {/* Top Navbar */}
       <header className="genie-header">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-[#FC8019] text-white flex items-center justify-center shadow-sm">
+        <div className="genie-brand flex items-center gap-2.5">
+          <div className="w-8 h-8 shrink-0 rounded-xl bg-[#FC8019] text-white flex items-center justify-center shadow-sm">
             <Sparkles className="w-4 h-4" />
           </div>
           <div>
             <span className="font-extrabold text-[#111827] tracking-tight" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
               twiggy<span className="text-[#FC8019]">genie</span>
             </span>
-            <span className="hidden xl:inline-block ml-2 text-[11px] text-[#64748B]">
+            <span className="genie-brand-tagline hidden ml-2 text-[11px] text-[#64748B]">
               Cravings understood. Choices perfected.
             </span>
           </div>
@@ -403,7 +403,7 @@ export default function App() {
           })}
         </nav>
 
-        <div className="flex items-center gap-2 text-xs">
+        <div className="genie-header-actions flex items-center gap-2 text-xs">
           <button
             type="button"
             onClick={() => setShowProfile(true)}
@@ -427,30 +427,16 @@ export default function App() {
       <div className="genie-workspace">
         {/* Left: Genie Insights & Order Companion */}
         <aside className="genie-sidebar">
-          <div className="genie-side-menu"><span className="genie-eyebrow">EXPLORE</span>{[{id:"match",label:"Discover meals",icon:ShoppingBag},{id:"chat",label:"Ask Genie",icon:MessageSquare},{id:"restaurants",label:"Restaurants",icon:Store},{id:"orders",label:"Your orders",icon:Receipt},{id:"group",label:"Group orders",icon:Users},{id:"mcp",label:"MCP Connect",icon:Terminal},{id:"insights",label:"Insights",icon:Activity}].map(({id,label,icon:Icon}) => <button key={id} type="button" aria-current={activeTab===id?"page":undefined} onClick={()=>setActiveTab(id as TabId)}><Icon size={18}/>{label}</button>)}</div>
-          <div className="rounded-2xl bg-white border border-stone-200 p-3.5 space-y-2 shadow-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-[#111827] flex items-center gap-1.5">
-                <Activity className="w-3.5 h-3.5 text-[#FC8019]" />
-                Genie Insights
-              </span>
-              <span className="text-[10px] font-mono text-[#64748B]">OBSERVABILITY</span>
-            </div>
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-xl bg-stone-50 p-2">
-                <div className="text-sm font-extrabold text-[#111827]">{metrics.toolCalls}</div>
-                <div className="text-[10px] text-[#64748B]">MCP Tools</div>
-              </div>
-              <div className="rounded-xl bg-stone-50 p-2">
-                <div className="text-sm font-extrabold text-[#111827]">{metrics.lastLatencyMs}ms</div>
-                <div className="text-[10px] text-[#64748B]">Last Turn</div>
-              </div>
-              <div className="rounded-xl bg-stone-50 p-2">
-                <div className="text-sm font-extrabold text-[#111827]">{metrics.tokens}</div>
-                <div className="text-[10px] text-[#64748B]">Tokens</div>
-              </div>
-            </div>
-          </div>
+          <div className="genie-side-menu"><span className="genie-eyebrow">EXPLORE</span>{[{id:"match",label:"Discover meals",icon:ShoppingBag},{id:"chat",label:"Ask Genie",icon:MessageSquare},{id:"restaurants",label:"Restaurants",icon:Store},{id:"orders",label:"Your orders",icon:Receipt},{id:"group",label:"Group orders",icon:Users},{id:"mcp",label:"MCP Connect",icon:Terminal},{id:"insights",label:"Insights",icon:Activity}].map(({id,label,icon:Icon}) => <button key={id} type="button" aria-current={activeTab===id?"page":undefined} onClick={()=>setActiveTab(id as TabId)}><Icon size={18} aria-hidden="true"/><span>{label}</span></button>)}</div>
+          <section className="genie-sidebar-insights" aria-label="Genie session insights">
+            <h2><Activity size={16} aria-hidden="true" /> Genie Insights</h2>
+            <p className="genie-insight-caption">Session activity</p>
+            <dl className="genie-sidebar-metrics">
+              <div><dt>MCP tools</dt><dd title={metrics.toolCalls.toLocaleString()}>{metrics.toolCalls.toLocaleString('en', { notation: 'compact', maximumFractionDigits: 1 })}</dd></div>
+              <div><dt>Last turn</dt><dd title={metrics.lastLatencyMs + ' ms'}>{metrics.lastLatencyMs >= 1000 ? (metrics.lastLatencyMs / 1000).toLocaleString('en', { notation: 'compact', maximumFractionDigits: 1 }) + ' s' : metrics.lastLatencyMs + ' ms'}</dd></div>
+              <div><dt>Tokens</dt><dd title={metrics.tokens.toLocaleString()}>{metrics.tokens.toLocaleString('en', { notation: 'compact', maximumFractionDigits: 1 })}</dd></div>
+            </dl>
+          </section>
 
           <div className="text-xs font-bold text-[#64748B] uppercase tracking-wider px-1">
             Order Companion ({orders.length})
