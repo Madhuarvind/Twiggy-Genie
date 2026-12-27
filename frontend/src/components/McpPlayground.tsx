@@ -236,7 +236,7 @@ function buildClientConfig(tab: ClientTab, endpointUrl: string, tokenValue: stri
   }
 }
 
-export const McpPlayground: React.FC<{ token: string }> = ({ token }) => {
+export const McpPlayground: React.FC<{ token: string; onCommerceChanged?: () => void }> = ({ token, onCommerceChanged }) => {
   const [selectedTool, setSelectedTool] = useState<string>('search_restaurants');
   const [argsText, setArgsText] = useState<string>(JSON.stringify(TOOL_PRESETS.search_restaurants, null, 2));
   const [responseText, setResponseText] = useState<string>('');
@@ -515,6 +515,8 @@ export const McpPlayground: React.FC<{ token: string }> = ({ token }) => {
   };
 
   const executeTool = async () => {
+    if (running || studioBusy || toolsLoading) return;
+    if (['place_order', 'cancel_order'].includes(selectedTool) && !window.confirm('Run this real order action with your account? Review the arguments and preview before proceeding.')) return;
     setRunning(true);
     let parsedArgs: Record<string, unknown>;
     try {
@@ -544,7 +546,15 @@ export const McpPlayground: React.FC<{ token: string }> = ({ token }) => {
           parsedObj.result !== null &&
           (parsedObj.result as { isError?: boolean }).isError
       );
-      const ok = out.status === 200 && !rpcErr && !isToolErr;
+      const result = parsedObj?.result as { structuredContent?: unknown; content?: Array<{ type?: string; text?: string }> } | undefined;
+      let payload = result?.structuredContent;
+      if (payload === undefined && result?.content) {
+        const entry = result.content.find(part => part.type === 'text');
+        try { payload = entry?.text ? JSON.parse(entry.text) : undefined; } catch { /* Non-JSON response */ }
+      }
+      const businessError = Boolean(payload && typeof payload === 'object' && 'error' in payload);
+      const ok = out.status === 200 && !!result && !rpcErr && !isToolErr && !businessError;
+      if (ok && ['add_to_cart', 'place_order', 'cancel_order'].includes(selectedTool)) onCommerceChanged?.();
 
       appendTranscript({
         method: 'tools/call',
@@ -1090,7 +1100,7 @@ export const McpPlayground: React.FC<{ token: string }> = ({ token }) => {
           <button
             type="button"
             onClick={() => void executeTool()}
-            disabled={running}
+            disabled={running || studioBusy || toolsLoading}
             className="w-full sm:w-auto self-start px-5 py-2.5 rounded-xl bg-[#FC8019] hover:bg-[#e57010] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50 transition"
           >
             <Play className="w-3.5 h-3.5" />
