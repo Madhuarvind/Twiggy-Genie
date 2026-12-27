@@ -362,3 +362,37 @@ def test_invalid_quantities_and_closed_restaurant(client: TestClient):
     )
     assert closed_resp.status_code == 400, closed_resp.text
     assert "closed" in closed_resp.json()["detail"].lower()
+
+
+def test_distinct_confirmation_ids_cannot_double_checkout(client: TestClient):
+    dish_id, _, _ = _find_dish(city="Bengaluru", is_open=True, veg_type="veg", no_allergens=True)
+    token = _get_eval_token(client)
+    headers = {"Authorization": f"Bearer {token}"}
+    assert client.post("/api/cart/items", headers=headers, json={"dish_id": dish_id, "quantity": 1}).status_code == 200
+    previews = [client.post("/api/orders/preview", headers=headers).json()["confirmation_id"] for _ in range(2)]
+    assert previews[0] != previews[1]
+    barrier = threading.Barrier(2)
+
+    def submit(confirmation_id):
+        barrier.wait()
+        return client.post("/api/orders", headers=headers, json={"confirmation_id": confirmation_id})
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        responses = list(pool.map(submit, previews))
+    assert sorted(r.status_code for r in responses) == [200, 400], [r.text for r in responses]
+    assert len(client.get("/api/orders", headers=headers).json()["orders"]) == 1
+    assert client.get("/api/cart", headers=headers).json()["items"] == []
+
+
+def test_profile_change_invalidates_preview(client: TestClient):
+    dish_id, _, _ = _find_dish(city="Bengaluru", is_open=True, veg_type="veg", no_allergens=True)
+    token = _get_eval_token(client)
+    headers = {"Authorization": f"Bearer {token}"}
+    assert client.post("/api/cart/items", headers=headers, json={"dish_id": dish_id, "quantity": 1}).status_code == 200
+    preview = client.post("/api/orders/preview", headers=headers).json()
+    assert client.put("/api/profile", headers=headers, json={"address": "Updated delivery address, Bengaluru"}).status_code == 200
+    response = client.post("/api/orders", headers=headers, json={"confirmation_id": preview["confirmation_id"]})
+    assert response.status_code == 400, response.text
+    assert not client.get("/api/orders", headers=headers).json()["orders"]
+    fresh = client.post("/api/orders/preview", headers=headers).json()
+    assert fresh["delivery_address"] == "Updated delivery address, Bengaluru"
