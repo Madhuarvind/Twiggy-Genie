@@ -245,12 +245,12 @@ def _execute_mcp_tool(db: Session, user_id: str, name: str, args: dict[str, Any]
     ctx_token = current_mcp_user_id.set(user_id)
     try:
         t0 = time.perf_counter()
-        res = fn(**(args or {}))
-        dur = (time.perf_counter() - t0) * 1000
-        _record_tool_audit(db, user_id, name, res, dur)
-        return res
+        # Shared MCP functions already write a single audit event with the actual source.
+        return fn(**(args or {}))
     except Exception as exc:
-        return {"error": str(exc)}
+        res = {"error": str(exc)}
+        _record_tool_audit(db, user_id, name, res, (time.perf_counter() - t0) * 1000)
+        return res
     finally:
         current_mcp_user_id.reset(ctx_token)
 
