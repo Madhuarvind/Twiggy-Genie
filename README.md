@@ -8,6 +8,10 @@ Seeded with all **120 restaurants** (`R001`–`R120`) and **3,000 dishes** (`D00
 
 ---
 
+## Submission and release evidence
+
+See [SUBMISSION.md](SUBMISSION.md) for the rubric mapping, 27 December implementation log, evidence ledger, release gates and walkthrough. Latest tested revisions are listed there; the public deployment and fresh LLM evaluation must be verified before submission.
+
 ## Application Surfaces
 
 | Surface | Component(s) | Capabilities |
@@ -242,14 +246,14 @@ python evals/run_evals.py --limit 40 --output evals/strict_results.json
 
 ### Docker & Render
 
-- **`Dockerfile`**: Multi-stage build using `node:22-slim` to install dependencies, run optional `npm run photos`, and build `frontend/dist`, then `python:3.12-slim` running `uvicorn backend.main:app --host 0.0.0.0 --port ${PORT:-8000}`.
+- **`Dockerfile`**: Multi-stage build using `node:22-slim` to install dependencies, use committed food assets, and build `frontend/dist`, then `python:3.12-slim` running `uvicorn backend.main:app --host 0.0.0.0 --port ${PORT:-8000}`.
 - **`render.yaml`**: Render web service blueprint (`runtime: docker`, `plan: free`, `healthCheckPath: /health`) declaring `DATABASE_URL`, auto-generated `JWT_SECRET`, and `GEMINI_API_KEY`.
 - *(No live deployed URL is asserted in this repository; deploy from `render.yaml` or Docker with your own secrets.)*
 
 ### GitHub Actions CI
 
 - **`.github/workflows/ci.yml`** (runs on push & PR to `main`):
-  - **Backend Tests:** Python 3.12, installs `requirements.txt`, runs `pytest -v tests` (19 tests).
+  - **Backend Tests:** Python 3.12, installs `requirements.txt`, runs `pytest -v tests` plus a live Uvicorn MCP smoke test. See the current CI run for the actual count.
   - **Frontend Build & Assets:** Node 22, runs `npm --prefix frontend ci`, `npm --prefix frontend run build`, and verifies all 12 curated AI WebP assets exist in `frontend/public/food/ai/`.
 - **`.github/workflows/frontend-quality.yml`**: Runs on frontend/dishes dataset changes or manual dispatch — checks photo manifest coverage (`node scripts/check-photo-coverage.mjs`), fetches optional free-license JPG photos (`npm run photos`), builds frontend, uploads `food-photo-review` artifact, and verifies `imported === mapped`.
 
@@ -258,14 +262,14 @@ python evals/run_evals.py --limit 40 --output evals/strict_results.json
 ## Known Limitations
 
 1. **In-memory SSE order fanout:** `backend/simulator.py` stores active order SSE subscriber queues in an in-memory dict (`_order_subscribers`), so real-time push updates assume a single backend worker process.
-2. **External `/mcp` audit logging gap:** Tool execution rows in `audit_events` are currently recorded inside `backend/agent.py` (`_execute_mcp_tool`), not inside direct external HTTP calls hitting `backend/mcp_server.py`.
-3. **Permissive CORS & DNS rebinding disabled:** `backend/main.py` configures `allow_origins=["*"]` with `allow_credentials=True`, and `backend/mcp_server.py` sets `enable_dns_rebinding_protection=False` for proxy/cloud hosting compatibility. Production deployments should restrict allowed origins and terminate behind TLS.
+2. **Audit logging:** External MCP calls now record `mcp:`-prefixed events, internal agent calls record unprefixed events, and the Insights endpoint uses user-scoped aggregates. The earlier double-counting gap is addressed.
+3. **Transport security:** CORS is configurable via `ALLOWED_ORIGINS`; the Render blueprint uses same-origin access. DNS rebinding protection remains disabled in the MCP SDK setup. Restrict access at a trusted HTTPS proxy and verify host/origin policy before deployment.
 4. **Static city coordinates:** Haversine ETAs use 6 city-center coordinates in `backend/guardrails.py` (`CITY_CENTERS`) rather than street-level geocoding.
 5. **Allergen data is declaration-based:** Screening enforces declared allergen metadata from `dishes.json` and is explicitly not a medical guarantee against kitchen cross-contamination.
 6. **Fresh 40-intent eval not yet re-run:** `evals/latest_results.json` is a historical 25-intent snapshot; running a fresh 40-intent evaluation requires `GEMINI_API_KEY`.
 7. **Browser-dependent voice API:** Voice input/output relies on Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition` and `speechSynthesis`), whose availability and Indian-language quality vary by browser/OS.
 8. **Fallback photo library size & licensing review:** While the active UI serves 12 optimized studio WebP plates (`0.38 MB`), the optional Wikimedia/free-license JPG set under `frontend/public/food/*.jpg` (48 files, `7.47 MB`) exists for the photo-coverage workflow and requires manual subject/license review before public redistribution.
-9. **Local SQLite default & single-replica JWT config:** Default `JWT_SECRET` in `backend/config.py` is a dev placeholder and must be overridden via environment variables in production. `App.tsx` page-header copy also falls back to `"DEVELOPER"` for non-`chat`/non-`group` tabs until further UI polish.
+9. **Local SQLite default & single-replica JWT config:** `APP_ENV=production` now rejects the development JWT secret or any secret shorter than 32 characters. Use a unique secret and persistent PostgreSQL.
 
 ---
 
@@ -274,3 +278,10 @@ python evals/run_evals.py --limit 40 --output evals/strict_results.json
 - AI coding assistants were used for backend/frontend scaffolding, test-suite expansion (`tests/test_security_edge_cases.py`, `tests/mcp_remote_smoke.py`), media optimization scripts, documentation updates, and cohesive AI studio food photography assets (`frontend/public/food/ai/*.webp`).
 - Deterministic safety logic, authorization checks, concurrency replay protection, and automated tests are enforced directly in Python/SQL code and verified via `pytest -v tests` (19/19) and `tests/mcp_remote_smoke.py` (18/18 steps).
 - Historical LLM evaluation metrics (`evals/latest_results.json`) are kept clearly separated from verified deterministic test results.
+
+## Submission-day additions (27 December 2026)
+
+- MCP Workflow Studio: live `resources/list`, `resources/read`, `prompts/list`, `prompts/get`, and a guided read-only discovery chain. The UI negotiates a protocol version and sends `notifications/initialized`; no automatic cart or checkout writes occur.
+- Insights: lifetime user-scoped aggregates, distinct external MCP audit source, strict results preferred over the historical snapshot, per-intent results and actual evaluation timestamps when available.
+- Deployment: production JWT validation; Docker builds use committed photo assets. All workspace tabs have distinct headings and complete sidebar navigation.
+- AI assistance on submission day: ChatGPT assisted with MCP UI, audit attribution, strict evaluation display, production config, regression tests and documentation. Final browser/hosting/LLM verification remains the developer's responsibility; see [SUBMISSION.md](SUBMISSION.md).
