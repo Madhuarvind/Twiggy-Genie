@@ -3,7 +3,6 @@ WORKDIR /app/frontend
 COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ ./
-RUN npm run photos || echo "Some optional food photographs unavailable; UI fallback enabled"
 RUN npm run build
 
 FROM python:3.12-slim
