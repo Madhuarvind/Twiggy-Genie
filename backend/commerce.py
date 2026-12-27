@@ -477,9 +477,19 @@ def place_order(
         _validate_dish_for_user(ci.dish, rest, user)
 
     cart_view = view_cart(db, user)
-    if cart_view["total_amount"] != conf.total_amount or cart_view["items"] != json.loads(conf.items_snapshot_json):
+    if (cart.restaurant_id != conf.restaurant_id or cart_view["total_amount"] != conf.total_amount
+            or sorted(cart_view["items"], key=lambda item: item["dish_id"]) != sorted(json.loads(conf.items_snapshot_json), key=lambda item: item["dish_id"])):
         raise CommerceError(400, "Order details changed. Preview the cart again.")
     now = datetime.now(timezone.utc)
+    # Claim the cart version as well as the token: different previews of the same
+    # basket must not be able to create two orders concurrently.
+    cart_claimed = db.query(Cart).filter(
+        Cart.id == cart.id, Cart.version == conf.cart_version,
+        Cart.restaurant_id == conf.restaurant_id,
+    ).update({Cart.version: Cart.version + 1, Cart.restaurant_id: None}, synchronize_session=False)
+    if cart_claimed != 1:
+        db.rollback()
+        raise CommerceError(400, "Cart changed or has already been checked out. Preview again.")
     claimed = db.query(OrderConfirmation).filter(
         OrderConfirmation.id == conf.id, OrderConfirmation.used_at.is_(None)
     ).update({OrderConfirmation.used_at: now}, synchronize_session=False)
@@ -499,11 +509,8 @@ def place_order(
         created_at=now,
         updated_at=now,
     )
-    conf.used_at = now
     db.add(order)
-    db.query(CartItem).filter(CartItem.cart_id == cart.id).delete()
-    cart.restaurant_id = None
-    cart.version += 1
+    db.query(CartItem).filter(CartItem.cart_id == cart.id).delete(synchronize_session=False)
     db.commit()
     db.refresh(order)
 
