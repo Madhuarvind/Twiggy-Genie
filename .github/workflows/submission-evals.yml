@@ -1,0 +1,63 @@
+name: Submission Agent Evaluation
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/submission-evals.yml'
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      DATABASE_URL: sqlite:///./submission_eval.db
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check private evaluation credential
+        id: credential
+        shell: bash
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "Evaluation not run: configure the GEMINI_API_KEY repository secret, then dispatch this workflow." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@v5
+        if: steps.credential.outputs.available == 'true'
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install dependencies
+        if: steps.credential.outputs.available == 'true'
+        run: pip install -r requirements.txt
+      - name: Run 40 official intents
+        if: steps.credential.outputs.available == 'true'
+        run: python evals/run_evals.py --limit 40 --delay 2.0 --output evals/strict_results.json
+      - name: Attach result provenance and summarize
+        if: steps.credential.outputs.available == 'true'
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          p = Path("evals/strict_results.json")
+          data = json.loads(p.read_text())
+          assert data["total_intents"] == 40 and len(data["results"]) == 40
+          data["git_sha"] = os.environ["GITHUB_SHA"]
+          data["github_run_id"] = os.environ["GITHUB_RUN_ID"]
+          p.write_text(json.dumps(data, indent=2))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write("## Genuine strict initial-turn evaluation\n\n")
+              summary.write(f"Revision: {data['git_sha']}\n\n")
+              for key in ("model", "recorded_at", "passed", "total_intents", "task_success_rate_pct", "total_constraint_violations", "avg_tool_calls", "avg_latency_ms", "estimated_cost_usd"):
+                  summary.write(f"- {key}: {data.get(key)}\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: steps.credential.outputs.available == 'true'
+        with:
+          name: strict-evaluation-results
+          path: evals/strict_results.json
+          if-no-files-found: error
