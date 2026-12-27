@@ -145,3 +145,30 @@ body{margin:0}button:focus-visible,input:focus-visible,select:focus-visible,a:fo
 @media(max-width:1350px){.genie-plate-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:860px){.genie-hero-v2{grid-template-columns:1fr;padding:22px}.genie-hero-stage{min-height:200px}}
 @media(max-width:520px){.genie-plate-grid{grid-template-columns:1fr}.genie-plate-ring{width:124px;height:124px}}
+
+/* Genie responses: semantic, legible Markdown without raw HTML. */
+.genie-chat-markdown{min-width:0;overflow-wrap:anywhere;line-height:1.65;color:#24303e}
+.genie-chat-markdown>*+*{margin-top:.75rem}
+.genie-chat-markdown p,.genie-chat-markdown li,.genie-chat-markdown blockquote{white-space:pre-wrap}
+.genie-chat-markdown h3,.genie-chat-markdown h4{font-family:'Plus Jakarta Sans',sans-serif;color:#111827;line-height:1.35;font-weight:750}
+.genie-chat-markdown h3{font-size:1.05rem;margin-top:1rem}
+.genie-chat-markdown h4{font-size:.925rem;margin-top:.9rem}
+.genie-chat-markdown strong{font-weight:700;color:#111827}
+.genie-chat-markdown em{font-style:italic}
+.genie-chat-markdown ul,.genie-chat-markdown ol{padding-inline-start:1.4rem;list-style-position:outside}
+.genie-chat-markdown ul{list-style-type:disc}
+.genie-chat-markdown ol{list-style-type:decimal}
+.genie-chat-markdown li+li{margin-top:.35rem}
+.genie-chat-markdown li::marker{color:#c65d12}
+.genie-chat-markdown blockquote{border-inline-start:3px solid #fc8019;background:#fff7ed;border-radius:0 .5rem .5rem 0;padding:.65rem .8rem;color:#594333}
+.genie-chat-markdown hr{border:0;border-top:1px solid #e8dfd5}
+.genie-chat-markdown code{font-family:ui-monospace,monospace;font-size:.85em;background:#f6f0e9;border-radius:.25rem;padding:.1rem .25rem}
+.genie-chat-markdown pre{overflow-x:auto;max-width:100%;background:#f6f0e9;border:1px solid #e8dfd5;border-radius:.6rem;padding:.75rem;white-space:pre}
+.genie-chat-markdown pre code{padding:0;background:none}
+.genie-chat-table{max-width:100%;overflow-x:auto;border:1px solid #e8dfd5;border-radius:.65rem}
+.genie-chat-table table{border-collapse:collapse;width:100%;font-size:.8rem;text-align:start}
+.genie-chat-table th,.genie-chat-table td{padding:.5rem .65rem;text-align:start;vertical-align:top;border-bottom:1px solid #eee7df}
+.genie-chat-table th{background:#fff5eb;font-weight:700;color:#292018}
+.genie-chat-table tbody tr:last-child td{border-bottom:0}
+.genie-chat-markdown>:first-child{margin-top:0}
+@media(max-width:520px){.genie-chat-table th,.genie-chat-table td{padding:.4rem .5rem}}
