@@ -50,6 +50,16 @@ const QUICK_PROMPTS = [
 
 type TabId = 'chat' | 'match' | 'restaurants' | 'orders' | 'group' | 'mcp' | 'insights';
 
+const PAGE_META: Record<TabId, { eyebrow: string; title: string; description: string }> = {
+  match: { eyebrow: 'DISCOVER', title: 'Find your next favorite meal.', description: 'Curated matches based on your profile.' },
+  chat: { eyebrow: 'CONCIERGE', title: 'What are you craving?', description: 'Your personal food concierge, powered by safe commerce tools.' },
+  restaurants: { eyebrow: 'RESTAURANTS', title: 'Explore your city.', description: 'Browse menus, compare prices and discover dishes matched to your dietary profile.' },
+  orders: { eyebrow: 'YOUR ORDERS', title: 'Every order, in one place.', description: 'Track, review, cancel eligible orders and reorder your favorite meals.' },
+  group: { eyebrow: 'TOGETHER', title: 'Good food, great company.', description: 'Share a basket and split the cost with your friends.' },
+  mcp: { eyebrow: 'DEVELOPER', title: 'Connect your assistant.', description: 'Explore live authenticated MCP tools, resources, prompts and workflow responses.' },
+  insights: { eyebrow: 'OBSERVABILITY', title: 'Intelligence you can inspect.', description: 'Review user-scoped execution telemetry, safety decisions and benchmark evidence.' },
+};
+
 export default function App() {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('twiggy_token'));
   const [user, setUser] = useState<User | null>(null);
@@ -361,7 +371,7 @@ export default function App() {
             { id: 'restaurants', label: 'Restaurants', icon: Store },
             { id: 'orders', label: 'Orders', icon: Receipt },
             { id: 'group', label: 'Group Order', icon: Users },
-            { id: 'mcp', label: 'MCP Playground', icon: Terminal },
+            { id: 'mcp', label: 'MCP Connect', icon: Terminal },
             { id: 'insights', label: 'Insights', icon: Activity },
           ].map((t) => {
             const Icon = t.icon;
@@ -407,7 +417,7 @@ export default function App() {
       <div className="genie-workspace">
         {/* Left: Genie Insights & Order Companion */}
         <aside className="genie-sidebar">
-          <div className="genie-side-menu"><span className="genie-eyebrow">EXPLORE</span>{[{id:"match",label:"Discover meals",icon:ShoppingBag},{id:"chat",label:"Ask Genie",icon:MessageSquare},{id:"group",label:"Group orders",icon:Users},{id:"mcp",label:"Developer tools",icon:Terminal}].map(({id,label,icon:Icon}) => <button key={id} type="button" aria-current={activeTab===id?"page":undefined} onClick={()=>setActiveTab(id as TabId)}><Icon size={18}/>{label}</button>)}</div>
+          <div className="genie-side-menu"><span className="genie-eyebrow">EXPLORE</span>{[{id:"match",label:"Discover meals",icon:ShoppingBag},{id:"chat",label:"Ask Genie",icon:MessageSquare},{id:"restaurants",label:"Restaurants",icon:Store},{id:"orders",label:"Your orders",icon:Receipt},{id:"group",label:"Group orders",icon:Users},{id:"mcp",label:"MCP Connect",icon:Terminal},{id:"insights",label:"Insights",icon:Activity}].map(({id,label,icon:Icon}) => <button key={id} type="button" aria-current={activeTab===id?"page":undefined} onClick={()=>setActiveTab(id as TabId)}><Icon size={18}/>{label}</button>)}</div>
           <div className="rounded-2xl bg-white border border-stone-200 p-3.5 space-y-2 shadow-sm">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-[#111827] flex items-center gap-1.5">
@@ -486,7 +496,7 @@ export default function App() {
               <CartRecoveryCard token={token} defaultBudget={user.default_budget} onCartUpdated={(c) => { setCart(c); setPreview(null); refreshShield(token); }} />
             </div>
           )}
-          {activeTab !== "match" && <div className="genie-page-heading"><span className="genie-eyebrow">TWIGGY GENIE / {activeTab === "chat" ? "CONCIERGE" : activeTab === "group" ? "TOGETHER" : "DEVELOPER"}</span><h1>{activeTab === "chat" ? "What are you craving?" : activeTab === "group" ? "Good food, great company." : "Connect your assistant."}</h1><p>{activeTab === "chat" ? "Your personal food concierge, powered by safe commerce tools." : activeTab === "group" ? "Share a basket and split the cost with your friends." : "Explore authenticated MCP tools and inspect live responses."}</p></div>}
+          {activeTab !== "match" && <div className="genie-page-heading"><span className="genie-eyebrow">TWIGGY GENIE / {PAGE_META[activeTab].eyebrow}</span><h1>{PAGE_META[activeTab].title}</h1><p>{PAGE_META[activeTab].description}</p></div>}
           {activeTab === 'group' && <GroupOrderPanel token={token} city={user.city} />}
 
           {activeTab === 'mcp' && <McpPlayground token={token} />}
