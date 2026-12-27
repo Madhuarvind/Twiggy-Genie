@@ -136,6 +136,8 @@ export const InsightsPanel: React.FC<{ token: string }> = ({ token }) => {
   );
 
   const evalSummary = data?.eval_summary ?? null;
+  const strictSnapshot = evalSummary?.source === 'strict_snapshot';
+  const evalFile = strictSnapshot ? 'evals/strict_results.json' : 'evals/latest_results.json';
   const evalMetrics = useMemo(() => {
     if (!evalSummary) return null;
     const totalIntents = toNumber(evalSummary.total_intents);
@@ -218,7 +220,7 @@ export const InsightsPanel: React.FC<{ token: string }> = ({ token }) => {
             </span>
           </h2>
           <p className="text-xs text-[#64748B] mt-1">
-            Live database audit telemetry, source attribution &amp; historical benchmark readiness
+            Live database audit telemetry, source attribution &amp; benchmark evidence
           </p>
         </div>
         <button
@@ -329,7 +331,7 @@ export const InsightsPanel: React.FC<{ token: string }> = ({ token }) => {
                 Evaluation Lab
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white border border-[#e7cfa8] text-[10px] font-extrabold tracking-wide text-[#75675b]">
                   <History className="w-3 h-3 text-[#FC8019]" />
-                  HISTORICAL SNAPSHOT
+                  {strictSnapshot ? 'STRICT RUN SNAPSHOT' : 'HISTORICAL SNAPSHOT'}
                 </span>
               </div>
               {evalMetrics?.recordedAtLabel && (
@@ -490,7 +492,7 @@ export const InsightsPanel: React.FC<{ token: string }> = ({ token }) => {
                     >
                       <span>
                         Inspect Snapshot Intents ({evalMetrics.results.length} rows from{' '}
-                        <code className="text-[11px] text-[#C2410C]">evals/latest_results.json</code>)
+                        <code className="text-[11px] text-[#C2410C]">{evalFile}</code>)
                       </span>
                       {showResults ? (
                         <ChevronUp className="w-4 h-4 text-[#64748B]" />
@@ -554,7 +556,7 @@ export const InsightsPanel: React.FC<{ token: string }> = ({ token }) => {
                   <div className="text-[11px] text-[#75675b]">
                     Aggregate metrics loaded from{' '}
                     <code className="px-1.5 py-0.5 rounded bg-white/80 border border-[#ecd5bc] text-[#111827]">
-                      evals/latest_results.json
+                      {evalFile}
                     </code>
                     . Per-intent trace rows appear automatically if the endpoint includes{' '}
                     <code className="px-1 py-0.5 rounded bg-white/80 border border-[#ecd5bc] text-[#111827]">
@@ -566,8 +568,8 @@ export const InsightsPanel: React.FC<{ token: string }> = ({ token }) => {
               </>
             ) : (
               <div className="rounded-xl bg-white/85 border border-[#ecd5bc] p-4 text-xs text-[#64748B]">
-                No historical evaluation snapshot found at{' '}
-                <code className="text-[#111827] font-semibold">evals/latest_results.json</code>. Run
+                No evaluation snapshot found at{' '}
+                <code className="text-[#111827] font-semibold">{evalFile}</code>. Run
                 the benchmark command below to populate this lab.
               </div>
             )}
