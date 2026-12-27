@@ -3,6 +3,7 @@
 Run only against an isolated test database; creates a test account and order.
 """
 import os
+import json
 import re
 import uuid
 from pathlib import Path
@@ -32,6 +33,28 @@ def main():
             nav = page.locator("nav.genie-nav")
             expect(nav).to_be_visible()
             page.screenshot(path=str(OUT / "desktop-discover.png"))
+            nav.get_by_role("button", name="Genie AI", exact=True).click()
+            expect(page.locator(".genie-chat-markdown strong").first).to_have_text("Genie")
+            fixture = "## Recommended meals\n\n**Safe options**\n\n- Masala Dosa\n- Idli Sambar\n\n1. Choose a meal\n2. Preview order\n\n| Dish | Price |\n| --- | --- |\n| Dosa | ₹120 |\n\n<script>window.chatUnsafe = true</script>"
+            def mock_chat(route):
+                body = "data: " + json.dumps({"type": "text", "delta": fixture}) + "\n\n"
+                body += "data: " + json.dumps({"type": "done", "reply": fixture}) + "\n\n"
+                route.fulfill(status=200, content_type="text/event-stream", body=body)
+            page.route("**/api/chat", mock_chat)
+            page.get_by_placeholder("Ask Genie in English, Hindi, Hinglish, or Tamil...").fill("Show meals")
+            page.get_by_role("button", name="Send", exact=True).click()
+            rendered = page.locator(".genie-chat-markdown").last
+            expect(rendered.get_by_role("heading", name="Recommended meals")).to_be_visible()
+            expect(rendered.locator("strong")).to_have_text("Safe options")
+            expect(rendered.locator("ul li")).to_have_count(2)
+            expect(rendered.locator("ol li")).to_have_count(2)
+            expect(rendered.get_by_role("table")).to_be_visible()
+            expect(rendered.get_by_role("cell", name="₹120")).to_be_visible()
+            expect(rendered.locator("script")).to_have_count(0)
+            assert not page.evaluate("Boolean(window.chatUnsafe)")
+            page.screenshot(path=str(OUT / "chat-formatting.png"))
+            page.unroute("**/api/chat", mock_chat)
+
             nav.get_by_role("button", name="MCP Connect", exact=True).click()
             expect(page.get_by_role("heading", name="MCP Workflow Studio")).to_be_visible()
             page.get_by_role("button", name="Run guided discovery workflow").click()
