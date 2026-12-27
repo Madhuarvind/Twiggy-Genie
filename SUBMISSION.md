@@ -97,10 +97,18 @@ Studio is read-only discovery: initialize, tools/list, profile resource, search,
 | MCP tool runner recognizes application errors and requires deliberate order actions; successful writes refresh cart, orders and tracking | `2658121`, `cc7c0ee`; full CI passed: https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52099612816 |
 | Landing sign-up opens registration directly; logout clears session-specific UI | `f6c1d11`, `152cafa`; frontend quality passed: https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52099693982 |
 | Secure evaluation automation | `.github/workflows/submission-evals.yml`; run https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52099634159 completed credential check but skipped benchmark; no repository Gemini secret available |
-| Browser release verification | `.github/workflows/browser-release.yml`; script `tests/browser_release_smoke.py`; check run https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52099779647 for final result and screenshots |
+| Browser release verification | `.github/workflows/browser-release.yml`; script `tests/browser_release_smoke.py`; passed: https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52099779647 (Chromium local full-stack smoke and evidence artifact upload succeeded) |
 | Portal form copy | [SUBMISSION_FORM.md](SUBMISSION_FORM.md) |
 
 ### Credential and hosting blockers
 - In GitHub Settings > Secrets and variables > Actions, configure repository secret `GEMINI_API_KEY` privately, then open Actions > Submission Agent Evaluation > Run workflow. Download the actual `strict-evaluation-results` artifact, review failures and commit the report if suitable. A green credential-check-only workflow is NOT an evaluation pass.
 - Connect an authorized Render account or deploy the existing Docker blueprint to a host with persistent PostgreSQL, unique production JWT secret, and Gemini key. No public HTTPS URL is verified yet; the source repository is public but not a live application.
 - Run the live MCP smoke test and browser checks on the deployed app. Submit the verified URL and repository through the official portal. The portal is not accessible from the repository integration; no submission receipt is claimed.
+
+## 8. Final release checkpoint — 27 December, 16:44 IST
+
+- Full CI at `ffc9ab7`: PASS (backend tests, local remote-MCP smoke, frontend build and assets): https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52099865317
+- Browser Release Smoke at `49ffebb`: PASS (signup/login, live MCP read-only workflow, restaurant/cart/checkout, order history and mobile render; screenshots uploaded): https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52099779647
+- Fresh LLM evaluation: NOT RUN; missing repository secret. Configure credentials and dispatch the workflow.
+- Public deployment, public MCP smoke, final portal submission: NOT VERIFIED.
+- Freeze optional features now; prioritize live link, real eval evidence, release verification and submission acknowledgement. Target submission by 22:00 IST, ahead of the previously shared 23:59 IST cutoff; confirm portal deadline.
