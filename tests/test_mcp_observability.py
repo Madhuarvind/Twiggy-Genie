@@ -238,3 +238,78 @@ def test_mcp_observability_resources_prompts_and_tools(client: TestClient):
     )
     assert "350" in json.dumps(combo_prompt)
     assert "25" in json.dumps(combo_prompt)
+
+
+def test_workflow_studio_handshake_and_audit_isolation(client: TestClient, tmp_path, monkeypatch):
+    from backend.agent import _execute_mcp_tool
+    from backend.auth import decode_access_token
+    from backend import observability
+
+    token = _get_eval_token(client)
+    other_token = _get_eval_token(client, city="Mumbai")
+    uid = decode_access_token(token)
+    other_uid = decode_access_token(other_token)
+    init = _mcp_post(client, token, {
+        "jsonrpc": "2.0", "id": 1, "method": "initialize",
+        "params": {"protocolVersion": "2025-03-26", "capabilities": {},
+                   "clientInfo": {"name": "studio-regression", "version": "1.0"}},
+    })
+    version = init["result"]["protocolVersion"]
+    headers = {"Authorization": f"Bearer {token}",
+               "Accept": "application/json, text/event-stream",
+               "Content-Type": "application/json", "MCP-Protocol-Version": version}
+    notice = client.post("/mcp/", headers=headers,
+                         json={"jsonrpc": "2.0", "method": "notifications/initialized", "params": {}})
+    assert notice.status_code in (200, 202, 204), notice.text
+
+    def call(name, args):
+        response = client.post("/mcp/", headers=headers, json={
+            "jsonrpc": "2.0", "id": 2, "method": "tools/call",
+            "params": {"name": name, "arguments": args},
+        })
+        assert response.status_code == 200, response.text
+        result = _parse_mcp_payload(response)["result"]
+        assert not result.get("isError"), result
+        payload = result.get("structuredContent")
+        if payload is None:
+            payload = json.loads(result["content"][0]["text"])
+        assert "error" not in payload, payload
+        return payload
+
+    initial = call("view_cart", {})
+    search = call("search_restaurants", {"max_price": 400, "open_only": True, "limit": 5})
+    assert search["restaurants"]
+    menu = call("get_menu", {"restaurant_id": search["restaurants"][0]["id"], "max_price": 400})
+    assert menu["dishes"] and all(d["veg_type"] == "veg" for d in menu["dishes"])
+    final = call("view_cart", {})
+    assert final["items"] == initial["items"] and final["version"] == initial["version"]
+
+    db = SessionLocal()
+    try:
+        before = db.query(AuditEvent).filter(AuditEvent.user_id == uid).count()
+        result = _execute_mcp_tool(db, uid, "view_cart", {})
+        assert "error" not in result
+        assert db.query(AuditEvent).filter(AuditEvent.user_id == uid).count() == before + 1
+        assert db.query(AuditEvent).filter(AuditEvent.user_id == uid, AuditEvent.name == "view_cart").count() == 1
+        assert db.query(AuditEvent).filter(AuditEvent.user_id == uid, AuditEvent.name == "mcp:view_cart").count() == 2
+        for _ in range(45):
+            observability.record_audit_event(db, user_id=uid, event_type="tool_call",
+                                             name="fixture", status="ok", duration_ms=10)
+        observability.record_audit_event(db, user_id=other_uid, event_type="tool_call",
+                                         name="other_private_event", status="ok")
+    finally:
+        db.close()
+
+    strict_file = tmp_path / "strict_results.json"
+    strict_file.write_text(json.dumps({"total_intents": 1, "passed": 0,
+                                      "recorded_at": "2026-12-27T00:00:00+00:00",
+                                      "results": [{"id": 1, "passed": False}]}))
+    monkeypatch.setattr(observability, "STRICT_RESULTS_PATH", strict_file)
+    response = client.get("/api/insights", headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["total_tool_executions"] == 50
+    assert len(data["recent_events"]) == 20
+    assert all(e["name"] != "other_private_event" for e in data["recent_events"])
+    assert data["eval_summary"]["source"] == "strict_snapshot"
+    assert data["eval_summary"]["results"][0]["passed"] is False
