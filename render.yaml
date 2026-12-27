@@ -1,17 +1,29 @@
+# Free-tier hackathon deployment. Database expires 30 days after creation.
+# Set GEMINI_API_KEY privately on the service Environment page.
 services:
   - type: web
     name: twiggy-genie
     runtime: docker
     plan: free
+    region: singapore
     healthCheckPath: /health
+    autoDeployTrigger: 'off'
     envVars:
       - key: APP_ENV
         value: production
       - key: ALLOWED_ORIGINS
         value: ""
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: twiggy-genie-db
+          property: connectionString
       - key: JWT_SECRET
         generateValue: true
-      - key: GEMINI_API_KEY
-        sync: false
+
+databases:
+  - name: twiggy-genie-db
+    databaseName: twiggy_genie
+    user: twiggy_admin
+    plan: free
+    region: singapore
+    ipAllowList: []
