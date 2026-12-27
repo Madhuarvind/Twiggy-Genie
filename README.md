@@ -4,13 +4,13 @@ AI-powered food ordering over authenticated **Model Context Protocol (MCP)**, bu
 
 Seeded with all **120 restaurants** (`R001`–`R120`) and **3,000 dishes** (`D0001`–`D3000`) across 6 Indian cities (Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, Pune) from `data/twiggy_genie_v1/`.
 
-> **Verification & Deployment Status:** Automated backend tests (`19/19`) and the local Streamable HTTP MCP smoke test (`18/18` steps) are verified against the codebase. Deployment manifests (`Dockerfile`, `render.yaml`) are included, **no live production deployment URL is claimed or verified** here, and the agent eval numbers below are explicitly labeled as a **historical 25-intent snapshot**.
+> **Live application:** https://twiggy-genie-qwb4.onrender.com · **MCP endpoint:** https://twiggy-genie-qwb4.onrender.com/mcp/ · Public HTTPS health/frontend and all 18 MCP smoke checks passed on the initial live release ([evidence](https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52138596195)). Fresh strict initial-turn benchmark: 29/40 passed (72.5%), 14 total constraint flags; see [report](evals/strict_results.json). Free Render database expires January 26, 2027, before the January 31 availability requirement; continued availability is not yet assured.
 
 ---
 
 ## Submission and release evidence
 
-See [SUBMISSION.md](SUBMISSION.md) for the rubric mapping, 27 December implementation log, evidence ledger, release gates and walkthrough. Latest tested revisions are listed there; the public deployment and fresh LLM evaluation must be verified before submission.
+See [SUBMISSION.md](SUBMISSION.md) for the rubric mapping, 27 December implementation log, evidence ledger, release gates and walkthrough. Latest tested revisions are listed there; the initial public deployment and fresh LLM evaluation have been verified. See the tracker for the final chat-formatting release status and hosting limitation.
 
 ## Application Surfaces
 
