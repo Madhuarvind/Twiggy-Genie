@@ -38,10 +38,10 @@ The previously shared rubric assigns 50% to project and 50% to the 20-minute wal
 | 8647232 | Live Workflow Studio, Resource/Prompt Explorer, negotiated initialization notification | Frontend quality and full CI passed |
 | b2f1221 / 82c2ead | External versus in-process audit attribution; no double count | Full CI passed on each |
 | d124d68 | User-only aggregate audit statistics and strict report ingestion | Full CI passed |
-| cc22159 / 9a90ede | Strict/historical display, per-intent evidence, actual model and run date | Frontend quality passed on cc22159; latest combined CI pending at review |
+| cc22159 / 9a90ede | Strict/historical display, per-intent evidence, actual model and run date | Frontend quality and full CI passed |
 | cbdea8f / d8c7442 / 3ae7583 / 7f32587 | Production secret guard, Render environment, build from committed photos, template | Final deployment verification pending |
-| 5f482a5 | Regression covering negotiated MCP handshake, read-only journey, audit isolation and strict report | Check latest CI |
-| 58a5ca4 | Page-specific navigation and headings | Check latest frontend CI |
+| 5f482a5 | Regression covering negotiated MCP handshake, read-only journey, audit isolation and strict report | Full CI passed (run 52098412122) |
+| 58a5ca4 | Page-specific navigation and headings | Frontend quality and full CI passed |
 
 Studio is read-only discovery: initialize, tools/list, profile resource, search, get_menu and view_cart; it does not automatically add or place an order. Prompts are retrieved as templates, not automatically executed by the explorer. Existing tool runner remains available for explicitly initiated actions. No new external mandatory tool names were added.
 
@@ -80,7 +80,7 @@ Studio is read-only discovery: initialize, tools/list, profile resource, search,
 - Workflow Studio full CI: https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52098269717
 - Audit/report full CI: https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52098323895
 - Strict snapshot frontend: https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52098364109
-- Final release CI URL: [fill actual]
+- Latest verified code + documentation revision: `9594923`; full CI passed: https://github.com/Madhuarvind/Twiggy-Genie/actions/runs/52098583456 (recheck any later documentation-only commit before submission).
 - Live site: [fill actual]
 - Live MCP URL: [fill actual]
 - Fresh evaluation summary: [fill actual]
