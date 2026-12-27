@@ -129,10 +129,14 @@ Both paths invoke the **exact same 8 `@mcp.tool()` Python functions** in `backen
 | **Auth mechanism** | `AuthenticatedMCPApp` ASGI wrapper verifies `Authorization: Bearer <jwt>` (`401` on missing/invalid) and sets `current_mcp_user_id` | FastAPI `get_current_user` verifies JWT once per `/api/chat` request; `_execute_mcp_tool` sets `current_mcp_user_id` directly |
 | **Transport** | Stateless Streamable HTTP (`stateless_http=True`, JSON or SSE responses) via `mcp.streamable_http_app` rebuilt on each app lifespan | Direct in-process Python call to `_MCP_TOOL_MAP[name](**args)` (avoids loopback HTTP overhead & deadlock risk on single-worker dev servers) |
 | **Guardrails & Isolation** | Enforced identically in `backend/commerce.py` + `backend/guardrails.py` | Enforced identically in `backend/commerce.py` + `backend/guardrails.py`, plus separate-turn `place_order` check in `agent.py` |
-| **Audit Events (`audit_events`)** | **Not yet emitted** on direct external `/mcp` HTTP calls *(known gap)* | Recorded in `_execute_mcp_tool` via `observability.record_audit_event()` |
+| **Audit Events (`audit_events`)** | Recorded by shared MCP wrapper with `mcp:` prefix on authenticated HTTP calls | Recorded once by the shared tool wrapper (unprefixed); internal intelligence helpers are audited in the agent |
 
 ### 6. Order Simulator & Live SSE Streaming
 
 - `backend/simulator.py` runs an asyncio background loop (`order_simulator_loop`) started in FastAPI `lifespan`, calling `advance_orders_once()` via `asyncio.to_thread` every `max(2, order_tick_seconds // 2)` seconds (advancing each active order stage after `order_tick_seconds = 10`s).
 - Connected browsers subscribe to `GET /api/orders/{order_id}/stream` (accepting `?token=` for `EventSource` or `Authorization: Bearer`) backed by in-memory per-order `asyncio.Queue` sets (`_order_subscribers`).
 - **Tradeoff:** Zero external broker dependency (no Redis required for local/single-container deployment), at the cost of requiring a single backend worker process for live push fanout.
+
+## Submission-day enhancements
+
+The Connect Center now performs a negotiated initialize/initialized handshake, then discovers and reads authenticated MCP resources and retrieves prompt templates. Its guided read-only workflow calls tools/list, profile read, search_restaurants, get_menu and view_cart. It never silently creates or places orders. Manual writes still use the same commerce validation and confirmation IDs. Insights aggregates all audit rows for the current user and limits only the recent event list; strict evaluation snapshots include actual run timestamp and model. Production JWT validation is enabled by APP_ENV=production; PostgreSQL, HTTPS and host/origin policy remain deployment requirements. See [SUBMISSION.md](SUBMISSION.md).
